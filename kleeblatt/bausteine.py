@@ -1,4 +1,6 @@
 """Kleine Bedienelemente: Messbalken, Verlauf, Statuspunkt."""
+import time
+
 from gi.repository import Adw, Gtk, Pango
 
 from .i18n import tr
@@ -56,10 +58,14 @@ class Messbalken(Gtk.Box):
 
 
 class Verlauf(Gtk.Box):
-    """Eine Linie über die letzten Minuten. Beim Überfahren erscheint der Wert an der Stelle."""
+    """Eine Linie über eine Zeitspanne. Beim Überfahren erscheint der Wert an der Stelle.
+
+    Punkte sind (Unixzeit, Wert). Lücken bleiben Lücken: Da lief Kleeblatt nicht.
+    """
     def __init__(self, name, form, hoechstwert=None):
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=["card", "karte"], hexpand=True)
         self.form, self.hoechstwert, self.punkte, self.maus = form, hoechstwert, [], None
+        self.spanne, self.luecke, self.bis = 600, 60, time.time()
         kopf = Gtk.Box(spacing=12)
         kopf.append(text(name, "heading", hexpand=True))
         self.wert = text("–", "numeric")
@@ -73,25 +79,30 @@ class Verlauf(Gtk.Box):
         self.append(kopf)
         self.append(self.flaeche)
 
-    def setzen(self, punkte):
-        self.punkte = list(punkte)
+    def setzen(self, punkte, spanne=600, luecke=60):
+        self.punkte, self.spanne, self.luecke, self.bis = list(punkte), spanne, luecke, time.time()
         self._zeigen(self.maus)
 
-    def _stelle(self, breite):
-        n = len(self.punkte)
-        return max(0, min(n - 1, round(self.maus / max(1, breite) * (n - 1))))
+    def _x(self, t, breite):
+        return 3 + (breite - 6) * (1 - (self.bis - t) / self.spanne)
+
+    def _naechster(self, breite):
+        return min(self.punkte, key=lambda p: abs(self._x(p[0], breite) - self.maus))
 
     def _zeigen(self, x):
         self.maus = x
         if not self.punkte:
             self.wert.set_label("–")
         elif x is None:
-            self.wert.set_label(self.form(self.punkte[-1]))
+            self.wert.set_label(self.form(self.punkte[-1][1]))
         else:
-            i = self._stelle(self.flaeche.get_width())
-            her = (len(self.punkte) - 1 - i) * 5
-            wann = tr("vor {} Min.").format(f"{her // 60}:{her % 60:02d}") if her else tr("jetzt")
-            self.wert.set_label(f"{wann}  {self.form(self.punkte[i])}")
+            t, w = self._naechster(self.flaeche.get_width())
+            her = max(0, int(self.bis - t))
+            if self.spanne > 3600:
+                wann = time.strftime("%d.%m. %H:%M", time.localtime(t))
+            else:
+                wann = tr("vor {} Min.").format(f"{her // 60}:{her % 60:02d}") if her > 2 else tr("jetzt")
+            self.wert.set_label(f"{wann}  {self.form(w)}")
         self.flaeche.queue_draw()
 
     def _zeichnen(self, fl, cr, b, h):
@@ -101,25 +112,35 @@ class Verlauf(Gtk.Box):
         cr.move_to(0, h - .5)
         cr.line_to(b, h - .5)
         cr.stroke()
-        n = len(self.punkte)
-        if n < 2:
+        if not self.punkte:
             return
-        spitze = self.hoechstwert or max(max(self.punkte) * 1.15, 1024)
-        xy = [(i * (b - 6) / (n - 1) + 3, h - 3 - p / spitze * (h - 8)) for i, p in enumerate(self.punkte)]
+        spitze = self.hoechstwert or max(max(w for _t, w in self.punkte) * 1.15, 1024)
+        teile, vorher = [], None
+        for t, w in self.punkte:
+            if vorher is None or t - vorher > self.luecke:
+                teile.append([])
+            teile[-1].append((self._x(t, b), h - 3 - min(w, spitze) / spitze * (h - 8)))
+            vorher = t
         f = Adw.StyleManager.get_default().get_accent_color_rgba()
-        for x, y in xy:
-            cr.line_to(x, y)
+        cr.rectangle(0, 0, b, h)
+        cr.clip()
         cr.set_line_width(2)
         cr.set_line_join(1)
-        cr.set_source_rgba(f.red, f.green, f.blue, 1)
-        cr.stroke_preserve()
-        cr.line_to(xy[-1][0], h)
-        cr.line_to(xy[0][0], h)
-        cr.close_path()
-        cr.set_source_rgba(f.red, f.green, f.blue, .12)
-        cr.fill()
+        cr.set_line_cap(1)
+        for xy in teile:
+            cr.set_source_rgba(f.red, f.green, f.blue, 1)
+            cr.move_to(*xy[0])
+            for x, y in xy:
+                cr.line_to(x, y)
+            cr.stroke_preserve()
+            cr.line_to(xy[-1][0], h)
+            cr.line_to(xy[0][0], h)
+            cr.close_path()
+            cr.set_source_rgba(f.red, f.green, f.blue, .12)
+            cr.fill()
         if self.maus is not None:
-            x, y = xy[self._stelle(b)]
+            t, w = self._naechster(b)
+            x, y = self._x(t, b), h - 3 - min(w, spitze) / spitze * (h - 8)
             cr.set_source_rgba(grau.red, grau.green, grau.blue, .4)
             cr.set_line_width(1)
             cr.move_to(x, 0)

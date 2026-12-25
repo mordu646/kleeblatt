@@ -1,4 +1,6 @@
 """Die Karte in der Übersicht und die Seite eines einzelnen Servers."""
+import time
+
 from gi.repository import Adw, Gio, GObject, Gtk, Pango
 
 from . import auswertung, skripte
@@ -32,6 +34,11 @@ def marken(b):
         m.append((tr("Neustart nötig"), "warnung"))
     if s.fehler:
         m.append((tr("{} Dienst fehlgeschlagen" if len(s.fehler) == 1 else "{} Dienste fehlgeschlagen").format(len(s.fehler)), "schlecht"))
+    for z in s.zertifikate:
+        if z.warnung:
+            m.append((tr("Zertifikat abgelaufen") if z.warnung == "abgelaufen" else tr("Zertifikat läuft ab"),
+                      "schlecht" if z.warnung == "abgelaufen" else "warnung"))
+            break
     if s.internet == -1:
         m.append((tr("Kein Ping ins Internet"), "warnung"))
     return m or [(tr("Alles aktuell"), "")]
@@ -87,19 +94,20 @@ class Karte(Gtk.Button):
 
 
 class Eintrag(GObject.Object):
-    def __init__(self, name, version, unter, rechts):
+    def __init__(self, name, version, unter, rechts, gruppe=""):
         super().__init__()
-        self.name, self.version, self.unter, self.rechts = name, version, unter, rechts
+        self.name, self.version, self.unter, self.rechts, self.gruppe = name, version, unter, rechts, gruppe
         self.suche = f"{name} {unter}".lower()
 
 
 class Suchliste(Gtk.Box):
     """Durchsuchbare Liste, die auch mit einigen Tausend Paketen flott bleibt."""
-    def __init__(self, hinweis):
+    def __init__(self, hinweis, gruppen=()):
+        """gruppen: [(Kennung, Titel)] für die Umschalter über der Liste, leere Kennung = alle"""
         super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=12, margin_top=18, margin_start=18, margin_end=18)
         self.modell = Gio.ListStore(item_type=Eintrag)
-        self.filter = Gtk.CustomFilter.new(lambda e: self.begriff in e.suche)
-        self.begriff = ""
+        self.filter = Gtk.CustomFilter.new(lambda e: self.begriff in e.suche and self.gruppe in ("", e.gruppe))
+        self.begriff = self.gruppe = ""
         gefiltert = Gtk.FilterListModel(model=self.modell, filter=self.filter)
         feld = Gtk.SearchEntry(placeholder_text=hinweis, hexpand=True)
         feld.connect("search-changed", self._suchen)
@@ -119,7 +127,19 @@ class Suchliste(Gtk.Box):
         self.fehler = Adw.StatusPage(icon_name="dialog-warning-symbolic", title=tr("Nicht geladen"))
         self.stapel.add_named(self.fehler, "fehler")
         self.append(kopf)
+        self.gruppen = [(k, t, Adw.Toggle(name=k or "alle", label=t)) for k, t in gruppen]
+        if gruppen:
+            schalter = Adw.ToggleGroup(halign=Gtk.Align.START)
+            for _k, _t, s in self.gruppen:
+                schalter.add(s)
+            schalter.connect("notify::active-name", self._gruppe_waehlen)
+            self.append(schalter)
         self.append(self.stapel)
+
+    def _gruppe_waehlen(self, schalter, _p):
+        name = schalter.get_active_name()
+        self.gruppe = "" if name == "alle" else name
+        self.filter.changed(Gtk.FilterChange.DIFFERENT)
 
     def _suchen(self, feld):
         self.begriff = feld.get_text().lower()
@@ -149,7 +169,8 @@ class Suchliste(Gtk.Box):
             self.stapel.set_visible_child_name("fehler")
             return
         self.modell.splice(0, self.modell.get_n_items(), eintraege)
-        self.zahl.set_label(str(len(eintraege)))
+        for k, t, s in self.gruppen:
+            s.set_label(f"{t} ({sum(k in ('', e.gruppe) for e in eintraege)})")
         self.stapel.set_visible_child_name("liste")
 
 
@@ -161,12 +182,13 @@ class ServerSeite(Adw.NavigationPage):
     def __init__(self, b, fenster):
         super().__init__(title=b.server.name)
         self.b, self.fenster, self._geladen = b, fenster, set()
-        self._updates_stand = None
+        self._updates_stand, self._gelesen = None, float("-inf")
         self.reiter = Adw.ViewStack()
         self.reiter.add_titled_with_icon(self._uebersicht(), "uebersicht", tr("Übersicht"), "computer-symbolic")
         self.updates_reiter = self.reiter.add_titled_with_icon(self._updates(), "updates", tr("Updates"),
                                                                "software-update-available-symbolic")
-        self.software, self.dienste = Suchliste(tr("Paket suchen")), Suchliste(tr("Dienst suchen"))
+        self.software, self.dienste = Suchliste(tr("Paket suchen"), (
+            ("", tr("Alle")), ("selbst", tr("Selbst installiert")), ("dazu", tr("Dazu nötig")), ("system", tr("Vom System")))), Suchliste(tr("Dienst suchen"))
         self.reiter.add_titled_with_icon(self.software, "software", tr("Software"), "view-list-symbolic")
         self.reiter.add_titled_with_icon(self.dienste, "dienste", tr("Dienste"), "emblem-system-symbolic")
         self.reiter.connect("notify::visible-child-name", lambda *_: self._listen_laden())
@@ -205,22 +227,50 @@ class ServerSeite(Adw.NavigationPage):
     def _uebersicht(self):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18, margin_bottom=24,
                       margin_start=18, margin_end=18)
+        self.spanne = 600
+        spannen = Adw.ToggleGroup(halign=Gtk.Align.CENTER)
+        for sek, titel in ((600, tr("10 Minuten")), (86400, tr("24 Stunden")), (7 * 86400, tr("7 Tage")), (30 * 86400, tr("30 Tage"))):
+            spannen.add(Adw.Toggle(name=str(sek), label=titel))
+        spannen.connect("notify::active-name", self._spanne_waehlen)
+        box.append(spannen)
         gitter = Gtk.Grid(column_spacing=12, row_spacing=12, column_homogeneous=True)
+        voll = Verlauf(tr("Speicher (vollstes Dateisystem)"), lambda w: f"{w:.0f} %", 100)
         self.kurven = {"cpu": Verlauf(tr("CPU"), lambda w: f"{w:.0f} %", 100), "ram": Verlauf(tr("RAM"), lambda w: f"{w:.0f} %", 100),
                        "runter": Verlauf(tr("Empfang ↓"), rate), "hoch": Verlauf(tr("Versand ↑"), rate)}
         for i, k in enumerate(self.kurven.values()):
             gitter.attach(k, i % 2, i // 2, 1, 1)
+        self.kurven["platte"] = voll
+        gitter.attach(voll, 0, 2, 2, 1)
         box.append(gitter)
+        self.lang_hinweis = text(tr("Aufgezeichnet wird nur, solange Kleeblatt läuft. Lücken sind Zeiten ohne Messung."),
+                                 "caption", "dim-label", wrap=True, visible=False, ellipsize=Pango.EllipsizeMode.NONE)
+        box.append(self.lang_hinweis)
         self.platten = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12, css_classes=["card", "karte"])
         box.append(self.platten)
         g = Adw.PreferencesGroup(title=tr("System"))
         self.zeilen = {k: eigenschaft(tr(k)) for k in
                        ("Betriebssystem", "Kernel", "Laufzeit", "Last", "RAM", "Verbindung zu diesem Gerät",
-                        "Internet vom Server aus", "Neustart", "Fehlgeschlagene Dienste")}
+                        "Internet vom Server aus", "Zertifikate", "Neustart", "Fehlgeschlagene Dienste")}
         for z in self.zeilen.values():
             g.add(z)
         box.append(g)
         return Gtk.ScrolledWindow(child=Adw.Clamp(child=box, maximum_size=860), hscrollbar_policy=Gtk.PolicyType.NEVER)
+
+    def _spanne_waehlen(self, gruppe, _p):
+        self.spanne = int(gruppe.get_active_name())
+        self.lang_hinweis.set_visible(self.spanne > 600)
+        self._gelesen = float("-inf")
+        self._kurven_zeigen()
+
+    def _kurven_zeigen(self):
+        if self.spanne == 600:
+            for k, kurve in self.kurven.items():
+                kurve.setzen(self.b.verlauf[k])
+        elif time.monotonic() - self._gelesen > 60:      # neue Mittelwerte gibt es nur alle fünf Minuten
+            self._gelesen = time.monotonic()
+            werte, breite = self.b.archiv.lesen(self.b.server, self.spanne)
+            for k, kurve in self.kurven.items():
+                kurve.setzen(werte[k], self.spanne, breite * 2.5)
 
     # --- Updates ---
     def _updates(self):
@@ -269,8 +319,8 @@ class ServerSeite(Adw.NavigationPage):
         neu = {u.name for u in self.b.system.updates} if self.b.system else set()
 
         def software():
-            return [Eintrag(n, v, t, tr("Update da") if n.split(":")[0] in neu else groesse(g) if ok else tr("Unvollständig"))
-                    for n, v, g, t, ok in auswertung.software(ssh.ausfuehren(server, skripte.SOFTWARE))]
+            return [Eintrag(n, v, t, tr("Update da") if n.split(":")[0] in neu else groesse(g) if ok else tr("Unvollständig"), woher)
+                    for n, v, g, t, ok, woher in auswertung.software(ssh.ausfuehren(server, skripte.SOFTWARE))]
 
         def dienste():
             worte = {"active": tr("Aktiv"), "failed": tr("Fehlgeschlagen"), "inactive": tr("Inaktiv"), "activating": tr("Startet")}
@@ -294,8 +344,7 @@ class ServerSeite(Adw.NavigationPage):
         self.neustart_knopf.set_sensitive(frei)
         for name, k in self.knoepfe.items():
             k.set_sensitive(frei and (name in ("listen", "aufraeumen") or bool(s and s.updates)))
-        for k, kurve in self.kurven.items():
-            kurve.setzen(b.verlauf[k])
+        self._kurven_zeigen()
         z = self.zeilen
         if m:
             leeren(self.platten)
@@ -317,6 +366,8 @@ class ServerSeite(Adw.NavigationPage):
             z["Internet vom Server aus"].set_subtitle(
                 tr("Nicht messbar, ping fehlt") if s.internet is None else tr("Keine Antwort auf Ping") if s.internet < 0
                 else tr("Erreichbar, {} ms").format(zahl(f"{s.internet:.1f}")))
+            z["Zertifikate"].set_subtitle("\n".join(f"{auswertung.zertifikat_text(c)} (Port {c.port})" for c in s.zertifikate)
+                                          or tr("Auf den üblichen Web-Ports keine gefunden"))
             z["Neustart"].set_subtitle(s.neustart or tr("Nicht nötig"))
             z["Fehlgeschlagene Dienste"].set_subtitle(", ".join(s.fehler) or tr("Keine"))
             if s is not self._updates_stand:

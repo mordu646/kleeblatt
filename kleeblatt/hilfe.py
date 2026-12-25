@@ -31,6 +31,21 @@ DE = [
     ("Neustart",
      "Kleeblatt meldet, wenn ein Update einen Neustart verlangt oder ein neuer Kernel noch nicht aktiv ist. "
      "Vor dem Neustart fragt es nach. Danach ist der Server für kurze Zeit rot."),
+    ("Zertifikate",
+     "Kleeblatt fragt auf dem Server die üblichen Web-Ports ab und zeigt, wie lange das ausgelieferte TLS-Zertifikat noch gilt. "
+     "Ab drei Wochen vor dem Ablauf warnt es. Let's Encrypt erneuert normalerweise schon 30 Tage vorher, "
+     "eine Warnung heißt also: Die Erneuerung klappt nicht.\n\n"
+     "Liefert ein Webserver mehrere Seiten aus, siehst du nur das Standardzertifikat."),
+    ("Verlauf und Benachrichtigungen",
+     "Die Kurven reichen bis zu 30 Tage zurück. Aufgezeichnet wird auf diesem Gerät und nur, solange Kleeblatt läuft.\n\n"
+     "Kleeblatt meldet sich, wenn ein Server verschwindet, ein Dienst ausfällt, der Speicher zu 90 % voll ist oder ein "
+     "Zertifikat abläuft. Was beim Start schon so war, steht nur auf der Karte. Abschalten kannst du das im Menü."),
+    ("Woher kommt ein Paket?",
+     "• Selbst installiert: von dir oder einem Installationsskript ausdrücklich gewünscht\n"
+     "• Dazu nötig: kam als Abhängigkeit davon mit\n"
+     "• Vom System: war von Anfang an da oder gehört zu den Grundpaketen\n\n"
+     "apt speichert das nicht genau so, Kleeblatt schließt es aus mehreren Hinweisen. Einzelne Pakete können falsch einsortiert sein, "
+     "vor allem auf Servern, die älter als ein Jahr sind."),
     ("Rechte auf den Servern",
      "Anzeigen geht mit einem normalen Benutzer. Updates und Neustart brauchen root oder sudo ohne Passwort. "
      "Dafür auf dem Server ausführen:\n\nsudo visudo -f /etc/sudoers.d/kleeblatt\n\n"
@@ -49,6 +64,7 @@ DE = [
     ("Dateien und Pfade",
      "~/.config/kleeblatt/server.json – Serverliste\n"
      "~/.config/kleeblatt/einstellungen.json – Sprache und Darstellung\n"
+     "~/.local/state/kleeblatt/verlauf.db – Verlauf der Messwerte, höchstens 90 Tage\n"
      "~/.ssh/ – deine Schlüssel, Kleeblatt überlässt sie ganz dem ssh-Programm"),
 ]
 
@@ -80,6 +96,21 @@ EN = [
     ("Restart",
      "Kleeblatt tells you when an update requires a restart or a new kernel is not active yet. "
      "It asks before restarting. The server will then be red for a short time."),
+    ("Certificates",
+     "Kleeblatt checks the usual web ports on the server and shows how long the TLS certificate in use is still valid. "
+     "It warns from three weeks before expiry. Let's Encrypt normally renews 30 days ahead, "
+     "so a warning means that the renewal is not working.\n\n"
+     "If a web server hosts several sites, you only see the default certificate."),
+    ("History and notifications",
+     "The charts go back up to 30 days. Values are recorded on this device and only while Kleeblatt is running.\n\n"
+     "Kleeblatt notifies you when a server disappears, a service fails, storage is 90 % full or a certificate is expiring. "
+     "Anything that was already the case at startup is only shown on the card. You can turn this off in the menu."),
+    ("Where does a package come from?",
+     "• Installed by you: explicitly requested by you or an install script\n"
+     "• Dependencies: came along with those\n"
+     "• From the system: there from the start or part of the base packages\n\n"
+     "apt does not store it quite like this, Kleeblatt infers it from several hints. Single packages can be sorted wrongly, "
+     "especially on servers older than a year."),
     ("Permissions on the servers",
      "Viewing works with a normal user. Updates and restarts need root or sudo without a password. "
      "To set that up, run this on the server:\n\nsudo visudo -f /etc/sudoers.d/kleeblatt\n\n"
@@ -98,6 +129,7 @@ EN = [
     ("Files and paths",
      "~/.config/kleeblatt/server.json – server list\n"
      "~/.config/kleeblatt/einstellungen.json – language and appearance\n"
+     "~/.local/state/kleeblatt/verlauf.db – history of readings, 90 days at most\n"
      "~/.ssh/ – your keys, Kleeblatt leaves them entirely to the ssh program"),
 ]
 

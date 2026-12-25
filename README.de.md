@@ -15,7 +15,10 @@ Eine Handvoll Debian- und Ubuntu-Server im Blick behalten und aktuell halten. Ei
 - **Aufräumen**: entfernt nicht mehr benötigte Pakete und alte Downloads (`apt-get autoremove` und `clean`), ebenfalls mit Vorschau
 - **Neustart**: mit Rückfrage. Erkennt ausstehende Neustarts und Kernel, die installiert, aber noch nicht aktiv sind
 - **Neue Ubuntu-Version**: erscheint als Hinweis, wird nie installiert
-- **Software und Dienste**: durchsuchbare Listen der Pakete und systemd-Dienste
+- **Software und Dienste**: durchsuchbare Listen der Pakete und systemd-Dienste. Pakete sind getrennt nach selbst installiert, dazu nötig und vom System
+- **Verlauf**: Kurven für CPU, RAM, Netz und Speicher über 10 Minuten bis 30 Tage, aufgezeichnet auf deinem Gerät, solange Kleeblatt läuft
+- **Zertifikate**: zeigt, wie lange die TLS-Zertifikate der Server noch gelten, und warnt drei Wochen vor dem Ablauf
+- **Benachrichtigungen**: wenn ein Server verschwindet, ein Dienst ausfällt, der Speicher fast voll ist oder ein Zertifikat abläuft (solange Kleeblatt läuft, abschaltbar)
 - **Mehrere Geräte**: Serverliste exportieren und importieren, ganz ohne Schlüssel
 - Helle und dunkle Darstellung, deutsche und englische Oberfläche, eingebaute Anleitung (F1)
 
@@ -28,6 +31,8 @@ Getestet auf Fedora 45 mit Servern unter Ubuntu 24.04. Debian sollte genauso fun
 | ![Übersicht](docs/screenshots/de/overview.png) | ![Server](docs/screenshots/de/server.png) |
 | **Updates** | **Software** |
 | ![Updates](docs/screenshots/de/updates.png) | ![Software](docs/screenshots/de/software.png) |
+| **Verlauf über 30 Tage** | |
+| ![Verlauf](docs/screenshots/de/history.png) | |
 | **Anleitung** | **Über** |
 | ![Anleitung](docs/screenshots/de/guide.png) | ![Über](docs/screenshots/de/about.png) |
 
@@ -79,7 +84,7 @@ BENUTZER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/systemctl reboot
 - **Schlüssel abgelehnt:** Stimmt der Benutzer? In der Oracle Cloud heißt er oft `ubuntu`.
 - **Vulkan-Warnungen im Terminal:** harmlos.
 - **Grafikfehler:** mit `GSK_RENDERER=cairo` starten.
-- **Serverliste und Einstellungen liegen in** `~/.config/kleeblatt`.
+- **Serverliste und Einstellungen liegen in** `~/.config/kleeblatt`, der Verlauf in `~/.local/state/kleeblatt`.
 
 ## Entwicklung
 
@@ -89,6 +94,9 @@ BENUTZER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/systemctl reboot
 | `verbindung.py` | SSH, Serverliste, Fehlermeldungen |
 | `auswertung.py` | Ausgaben in Zahlen und Listen übersetzen |
 | `waechter.py` | regelmäßige Abfrage, ein Thread je Server |
+| `archiv.py` | Verlauf der Messwerte (SQLite) |
+| `melder.py` | wann es eine Benachrichtigung gibt |
+| `herkunft.py` | Pakete vom System oder selbst installiert |
 | `app.py`, `ansichten.py`, `bausteine.py`, `dialoge.py`, `menue.py` | Oberfläche |
 | `i18n.py`, `hilfe.py` | Übersetzung und Anleitung |
 | `demo.py` | erfundene Server |

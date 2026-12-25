@@ -19,16 +19,16 @@ VERLAUF = 120       # Messpunkte, also etwa zehn Minuten
 class Beobachter(GObject.Object):
     __gsignals__ = {"neu": (GObject.SignalFlags.RUN_FIRST, None, ())}
 
-    def __init__(self, server, ssh):
+    def __init__(self, server, ssh, archiv):
         super().__init__()
-        self.server, self.ssh = server, ssh
+        self.server, self.ssh, self.archiv = server, ssh, archiv
         self.status = "verbinde"     # verbinde, online, offline, fehler
         self.meldung = ""
         self.fehlerart = ""
         self.metriken = None
         self.system = None
         self.weg = None              # (ms, LAN/WAN/VPN)
-        self.verlauf = {k: deque(maxlen=VERLAUF) for k in ("cpu", "ram", "runter", "hoch")}
+        self.verlauf = {k: deque(maxlen=VERLAUF) for k in ("cpu", "ram", "platte", "runter", "hoch")}
         self.vorgang = ""            # Text, solange eine Aktion läuft
         self._wecker = threading.Event()
         self._ende = False
@@ -53,7 +53,8 @@ class Beobachter(GObject.Object):
                 setattr(self, k, v)
             if punkt and punkt.cpu is not None:
                 for k in self.verlauf:
-                    self.verlauf[k].append(getattr(punkt, k))
+                    self.verlauf[k].append((time.time(), getattr(punkt, k)))
+                self.archiv.merken(self.server, punkt)
             self.emit("neu")
         GLib.idle_add(setzen)
 

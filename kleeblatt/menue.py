@@ -48,7 +48,7 @@ def hauptmenue():
                (tr("Alle neu abfragen"), "win.auffrischen"))
     _abschnitt(m, (tr("Serverliste exportieren …"), "win.exportieren"), (tr("Serverliste importieren …"), "win.importieren"))
     _abschnitt(m, (tr("Darstellung"), _wahl("win.farbe", (tr("Automatisch"), "auto"), (tr("Hell"), "hell"), (tr("Dunkel"), "dunkel"))),
-               (tr("Sprache"), _wahl("win.sprache", ("Deutsch", "de"), ("English", "en"))))
+               (tr("Sprache"), _wahl("win.sprache", ("Deutsch", "de"), ("English", "en"))), (tr("Benachrichtigungen"), "win.benachrichtigen"))
     return _hilfe_teil(m)
 
 

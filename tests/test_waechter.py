@@ -17,7 +17,7 @@ class Anklopfen(unittest.TestCase):
                 erster.set()
                 raise Fehler("nein", art)
         with mock.patch.object(waechter, "TAKT_OFFLINE", .02):
-            b = waechter.Beobachter(Server("x", "x"), Ssh())
+            b = waechter.Beobachter(Server("x", "x"), Ssh(), None)
             erster.wait(2)
             time.sleep(.3)
             vorher = len(zahl)

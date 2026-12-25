@@ -36,11 +36,28 @@ echo @@internet
 if command -v ping >/dev/null; then
     ping -n -c 1 -W 2 deb.debian.org 2>/dev/null | sed -n 's/.*time=\([0-9.]*\).*/\1/p' | grep . || echo nein
 fi
+echo @@zertifikate
+# Nur übliche Web-Ports, auf denen wirklich etwas lauscht. So geht es ohne root, und es zählt, was ausgeliefert wird.
+if command -v openssl >/dev/null && command -v ss >/dev/null; then
+    ss -ltnH | awk '{ print $4 }' | sed 's/%[^:]*//; s/^\*:/127.0.0.1:/; s/^0\.0\.0\.0:/127.0.0.1:/; s/^\[::\]:/127.0.0.1:/' | sort -u |
+    grep -E ':(443|8006|8080|8443|9443|10000)$' | while read -r ziel; do
+        timeout 4 openssl s_client -connect "$ziel" </dev/null 2>/dev/null |
+        openssl x509 -noout -enddate -subject -ext subjectAltName -nameopt RFC2253 2>/dev/null |
+        tr '\n' '\t' | grep notAfter | sed "s|^|${ziel##*:}\t|"
+    done
+fi
 echo @@fertig
 """
 
 SOFTWARE = r"""
-LC_ALL=C dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}\t${Version}\t${Installed-Size}\t${binary:Summary}\n'
+LC_ALL=C; export LC_ALL
+echo @@pakete
+dpkg-query -W -f='${db:Status-Abbrev}\t${binary:Package}\t${Version}\t${Installed-Size}\t${binary:Summary}\t${Priority}\t${Essential}\t${Pre-Depends}, ${Depends}, ${Recommends}\t${Provides}\n'
+echo @@manuell; apt-mark showmanual
+# Die Host-Schlüssel entstehen beim ersten Start. Was vorher installiert wurde, kam mit dem System.
+echo @@erststart; date -d "@$(stat -c %Y /etc/ssh/ssh_host_*_key.pub 2>/dev/null | sort -n | head -n 1)" '+%Y-%m-%d %H:%M:%S' 2>/dev/null
+echo @@verlauf; for f in $(ls -tr /var/log/apt/history.log*); do zcat -f "$f"; done 2>/dev/null | grep -E '^(Start-Date|Commandline|Install): '
+echo @@fertig
 """
 
 DIENSTE = r"""

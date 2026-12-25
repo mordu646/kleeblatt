@@ -11,9 +11,11 @@ from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 from . import APP_ID, __version__, auswertung, i18n, menue, skripte, verbindung  # noqa: E402
 from .ansichten import Karte, ServerSeite  # noqa: E402
 from .bausteine import CSS, leeren  # noqa: E402
+from .archiv import Archiv, DemoArchiv  # noqa: E402
 from .demo import SERVER, Demo  # noqa: E402
 from .dialoge import Protokoll, ServerDialog  # noqa: E402
 from .i18n import tr  # noqa: E402
+from .melder import Melder  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
@@ -26,6 +28,10 @@ class Fenster(Adw.ApplicationWindow):
         super().__init__(application=app, title="Kleeblatt", default_width=1060, default_height=760)
         self.set_size_request(380, 420)
         self.ssh = Demo() if demo else verbindung.SSH()
+        self.archiv = DemoArchiv() if demo else Archiv()
+        self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
+        self.connect("destroy", lambda _f: self.archiv.sichern())
+        self.connect("close-request", lambda _f: self.archiv.sichern())
         self.nav = Adw.NavigationView()
         self.hinweise = Adw.ToastOverlay(child=self.nav)
         self.set_content(self.hinweise)
@@ -56,9 +62,24 @@ class Fenster(Adw.ApplicationWindow):
         ansicht.add_top_bar(kopf)
         self.nav.add(Adw.NavigationPage(child=ansicht, title="Kleeblatt", tag="start"))
 
-        self.beobachter = [Beobachter(s, self.ssh) for s in (SERVER if demo else verbindung.laden())]
+        self.beobachter = [self._beobachten(s) for s in (SERVER if demo else verbindung.laden())]
         self._karten_bauen()
         self._aktionen()
+
+    def _beobachten(self, server):
+        b = Beobachter(server, self.ssh, self.archiv)
+        # Erst melden, wenn das Fenster steht: beobachter wird im Aufbau noch gefüllt.
+        b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
+        return b
+
+    def _benachrichtigen(self, kennung, titel, inhalt):
+        if self.ssh.demo or not i18n.melden():
+            return
+        n = Gio.Notification.new(titel)
+        if inhalt:
+            n.set_body(inhalt)
+        n.set_default_action("app.zeigen")
+        self.get_application().send_notification(kennung, n)
 
     # --- Menü ---
     def _aktionen(self):
@@ -72,6 +93,9 @@ class Fenster(Adw.ApplicationWindow):
             self.add_action(a)
         a = Gio.SimpleAction(name="melden", parameter_type=GLib.VariantType("s"))
         a.connect("activate", lambda _a, p: self.melden(p.get_string()))
+        self.add_action(a)
+        a = Gio.SimpleAction.new_stateful("benachrichtigen", None, GLib.Variant("b", i18n.melden()))
+        a.connect("change-state", lambda a, w: (a.set_state(w), i18n.merken(melden=w.get_boolean())))
         self.add_action(a)
         for name, wert, tun in (("farbe", i18n.farbe(), self._farbe), ("sprache", i18n.sprache(), self._sprache)):
             a = Gio.SimpleAction.new_stateful(name, GLib.VariantType("s"), GLib.Variant("s", wert))
@@ -158,7 +182,7 @@ class Fenster(Adw.ApplicationWindow):
     def uebernehmen(self, liste):
         da = {(b.server.adresse, b.server.port, b.server.benutzer) for b in self.beobachter}
         neu = [s for s in liste if (s.adresse, s.port, s.benutzer) not in da]
-        self.beobachter += [Beobachter(s, self.ssh) for s in neu]
+        self.beobachter += [self._beobachten(s) for s in neu]
         self._sichern()
         self.melden(tr("{} Server übernommen, {} schon vorhanden.").format(len(neu), len(liste) - len(neu)))
 
@@ -187,9 +211,10 @@ class Fenster(Adw.ApplicationWindow):
 
     def bearbeiten(self, b):
         def sichern(s):
-            neu = Beobachter(s, self.ssh)
+            neu = self._beobachten(s)
             if b:
                 b.beenden()
+                self.melder.vergessen(b)
                 self.beobachter[self.beobachter.index(b)] = neu
                 self.nav.pop_to_tag("start")
             else:
@@ -203,6 +228,7 @@ class Fenster(Adw.ApplicationWindow):
     def entfernen(self, b):
         def ja():
             b.beenden()
+            self.melder.vergessen(b)
             self.beobachter.remove(b)
             self.nav.pop_to_tag("start")
             self._sichern()
@@ -296,6 +322,7 @@ class Fenster(Adw.ApplicationWindow):
             if b.vorgang:
                 return
             self._vorgang(b, tr("Startet neu …"))
+            self.melder.neustart_erwartet(b)
 
             def fertig(_r, fehler):
                 self._vorgang(b, "")
@@ -310,6 +337,9 @@ class App(Adw.Application):
     def __init__(self, demo=False):
         super().__init__(application_id=APP_ID + (".Demo" if demo else ""), flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
         self.demo = demo
+        zeigen = Gio.SimpleAction(name="zeigen")
+        zeigen.connect("activate", lambda *_: self.activate())
+        self.add_action(zeigen)
         for aktion, (taste, _titel) in menue.KUERZEL.items():
             self.set_accels_for_action(aktion, [taste])
 

@@ -52,6 +52,22 @@ EN = {
     "Es gibt nichts aufzuräumen.": "There is nothing to clean up.",
     "Nicht mehr benötigte Pakete ({}): {}": "Packages no longer needed ({}): {}",
     "Heruntergeladene Paketdateien: {}": "Downloaded package files: {}",
+    "Alle": "All", "Selbst installiert": "Installed by you", "Dazu nötig": "Dependencies", "Vom System": "From the system",
+    "10 Minuten": "10 minutes", "24 Stunden": "24 hours", "7 Tage": "7 days", "30 Tage": "30 days",
+    "Speicher (vollstes Dateisystem)": "Storage (fullest file system)",
+    "Aufgezeichnet wird nur, solange Kleeblatt läuft. Lücken sind Zeiten ohne Messung.":
+        "Values are only recorded while Kleeblatt is running. Gaps are times without readings.",
+    # Zertifikate
+    "Zertifikate": "Certificates", "Zertifikat abgelaufen": "Certificate expired", "Zertifikat läuft ab": "Certificate expiring",
+    "Auf den üblichen Web-Ports keine gefunden": "None found on the usual web ports",
+    "{} ist abgelaufen": "{} has expired", "{}: noch {} Tage gültig": "{}: valid for {} more days",
+    "{}: noch 1 Tag gültig": "{}: valid for 1 more day",
+    # Benachrichtigungen
+    "Benachrichtigungen": "Notifications", "{} ist nicht erreichbar": "{} is unreachable",
+    "{} ist wieder erreichbar": "{} is reachable again", "Kein Server ist erreichbar": "No server is reachable",
+    "Vielleicht liegt es am Netz dieses Geräts.": "It may be this device's network.",
+    "Dienst auf {} fehlgeschlagen": "Service failed on {}", "Speicher auf {} fast voll": "Storage on {} almost full",
+    "{} % belegt": "{} % used", "Zertifikat auf {}": "Certificate on {}",
     # Fenster und Aktionen
     "Demo, keine echten Server": "Demo, no real servers", "Server hinzufügen": "Add server",
     "Alle neu abfragen": "Refresh all", "Noch keine Server": "No servers yet",
@@ -149,6 +165,10 @@ def sprache():
 def farbe():
     f = _werte.get("farbe")
     return f if f in FARBEN else "auto"
+
+
+def melden():
+    return _werte.get("melden") is not False
 
 
 def merken(**neu):

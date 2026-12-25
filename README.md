@@ -15,7 +15,10 @@ Keep an eye on a handful of Debian and Ubuntu servers and keep them up to date. 
 - **Clean up**: removes packages that are no longer needed and old downloads (`apt-get autoremove` and `clean`), again with a preview
 - **Restart**: with confirmation. Detects pending restarts and kernels that are installed but not active yet
 - **New Ubuntu release**: shown as a hint, never installed
-- **Software and services**: searchable lists of installed packages and systemd services
+- **Software and services**: searchable lists of installed packages and systemd services. Packages are split into installed by you, dependencies and from the system
+- **History**: charts for CPU, RAM, network and storage from 10 minutes to 30 days, recorded on your device while Kleeblatt is running
+- **Certificates**: shows how long the servers' TLS certificates are still valid and warns three weeks before they expire
+- **Notifications**: when a server disappears, a service fails, storage is almost full or a certificate is expiring (while Kleeblatt is running, can be turned off)
 - **Several devices**: export and import the server list, without any keys
 - Light and dark mode, German and English UI, built-in guide (F1)
 
@@ -28,6 +31,8 @@ Tested on Fedora 45 with servers running Ubuntu 24.04. Debian should work the sa
 | ![Overview](docs/screenshots/overview.png) | ![Server](docs/screenshots/server.png) |
 | **Updates** | **Software** |
 | ![Updates](docs/screenshots/updates.png) | ![Software](docs/screenshots/software.png) |
+| **30-day history** | |
+| ![History](docs/screenshots/history.png) | |
 | **Guide** | **About** |
 | ![Guide](docs/screenshots/guide.png) | ![About](docs/screenshots/about.png) |
 
@@ -79,7 +84,7 @@ USER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/systemctl reboot
 - **Key rejected:** check the user name. On Oracle Cloud it is often `ubuntu`.
 - **Vulkan warnings in the terminal:** harmless.
 - **Rendering glitches:** start with `GSK_RENDERER=cairo`.
-- **Server list and settings are located in** `~/.config/kleeblatt`.
+- **Server list and settings are located in** `~/.config/kleeblatt`, the history in `~/.local/state/kleeblatt`.
 
 ## Development
 
@@ -89,6 +94,9 @@ USER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/systemctl reboot
 | `verbindung.py` | SSH, server list, error messages |
 | `auswertung.py` | turns output into numbers and lists |
 | `waechter.py` | regular polling, one thread per server |
+| `archiv.py` | history of readings (SQLite) |
+| `melder.py` | when to send a notification |
+| `herkunft.py` | packages from the system or installed by you |
 | `app.py`, `ansichten.py`, `bausteine.py`, `dialoge.py`, `menue.py` | user interface |
 | `i18n.py`, `hilfe.py` | translation and guide |
 | `demo.py` | made-up servers |

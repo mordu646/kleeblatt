@@ -23,7 +23,20 @@ UPDATES = [
 PAKETE = [("bash", "5.2.37-2", 7300, "GNU Bourne Again SHell"), ("curl", "8.14.1-2+deb13u2", 500, "command line tool for transferring data"),
           ("openssh-server", "1:10.0p1-7", 2000, "secure shell (SSH) server"), ("openssl", "3.5.4-1~deb13u1", 2400, "Secure Sockets Layer toolkit"),
           ("nginx", "1.26.3-3", 1300, "small, powerful, scalable web/proxy server"), ("tzdata", "2026b-0+deb13u1", 3100, "time zone and daylight-saving time data"),
-          ("systemd", "257.9-1~deb13u1", 11800, "system and service manager")]
+          ("systemd", "257.9-1~deb13u1", 11800, "system and service manager"),
+          ("docker-ce", "5:29.1.3-1", 92000, "Docker: the open-source application container engine"),
+          ("containerd.io", "2.2.0-1", 98000, "open and reliable container runtime"),
+          ("certbot", "4.0.0-2", 130, "automatically configure HTTPS using Let's Encrypt"),
+          ("python3-acme", "4.0.0-2", 270, "ACME protocol library for Python 3"),
+          ("nginx-common", "1.26.3-3", 390, "small, powerful, scalable web/proxy server - common files"),
+          ("coreutils", "9.7-3", 18000, "GNU core utilities"), ("sudo", "1.9.16p2-3", 6700, "Provide limited super user privileges to specific users")]
+BRAUCHT = {"nginx": "nginx-common", "certbot": "python3-acme", "docker-ce": "containerd.io"}
+
+
+
+def ablauf(n):
+    """Ablaufdatum wie von openssl, bei einem Server demnächst"""
+    return time.strftime("%b %d %H:%M:%S %Y", time.gmtime(time.time() + 86400 * (62.5, 9.5, 48.5)[n]))
 
 
 class Demo:
@@ -53,9 +66,13 @@ class Demo:
                 "@@kernel_neu", kernel, "@@neustart", *(["ja"] if server.name in self.neustart else []),
                 "@@release", *(["New release '26.04.1 LTS' available."] if n == 2 else []),
                 "@@fehler", *(["certbot.service"] if n == 1 else []), "@@updates", *self.updates.get(server.name, []),
-                "@@gehalten", "@@listenalter", "5400", "@@internet", f"{4 + 5 * n}.3", "@@fertig"])
+                "@@gehalten", "@@zertifikate",
+                *([f"8080\tnotAfter={ablauf(n)} GMT\tsubject=CN=node{n + 1}.example.org\t"] if n < 3 else []), "@@listenalter", "5400", "@@internet", f"{4 + 5 * n}.3", "@@fertig"])
         if skript == skripte.SOFTWARE:
-            return "\n".join(f"ii \t{a}\t{b}\t{c}\t{d}" for a, b, c, d in PAKETE)
+            wichtig = ("bash", "systemd", "tzdata", "coreutils", "openssl", "curl", "sudo")
+            return "\n".join(["@@pakete", *(f"ii \t{a}\t{b}\t{c}\t{d}\t{'required' if a in wichtig else 'optional'}\t\t"
+                                           f"{BRAUCHT.get(a, '')}\t" for a, b, c, d in PAKETE),
+                              "@@manuell", "nginx", "docker-ce", "certbot", "openssh-server", "@@erststart", "@@verlauf", "@@fertig"])
         if skript == skripte.DIENSTE:
             return ("ssh.service loaded active running OpenBSD Secure Shell server\n"
                     "nginx.service loaded active running A high performance web server\n"

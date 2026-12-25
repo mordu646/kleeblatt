@@ -1,7 +1,10 @@
 """Macht aus der Textausgabe der Skripte Zahlen und Listen. Kein GTK, kein Netzwerk."""
+import calendar
 import re
+import time
 from dataclasses import dataclass, field
 
+from . import herkunft
 from .i18n import tr, zahl
 
 
@@ -39,6 +42,24 @@ class Update:
     sicherheit: bool
 
 
+ZERTIFIKAT_WARNUNG = 21     # Tage. Let's Encrypt erneuert schon 30 Tage vorher.
+
+
+@dataclass
+class Zertifikat:
+    name: str
+    port: int
+    ablauf: float            # Unixzeit
+
+    @property
+    def tage(self):
+        return int((self.ablauf - time.time()) // 86400)
+
+    @property
+    def warnung(self):
+        return "abgelaufen" if self.ablauf <= time.time() else "bald" if self.tage < ZERTIFIKAT_WARNUNG else ""
+
+
 @dataclass
 class System:
     os: str = ""
@@ -50,6 +71,7 @@ class System:
     updates: list = field(default_factory=list)
     gehalten: list = field(default_factory=list)
     listenalter: int | None = None   # Sekunden
+    zertifikate: list = field(default_factory=list)   # bald ablaufende zuerst
     internet: float | None = None    # Antwortzeit in ms, -1 = keine Antwort, None = nicht messbar
 
 
@@ -143,19 +165,44 @@ def system(text):
     s.updates = updates(a["updates"])
     s.gehalten = [z for z in a["gehalten"] if z]
     s.listenalter = int(a["listenalter"][0]) if a["listenalter"] else None
+    s.zertifikate = zertifikate(a.get("zertifikate", []))
     if a["internet"]:
         s.internet = -1 if a["internet"][0] == "nein" else float(a["internet"][0])
     return s
 
 
+def zertifikate(zeilen):
+    monate = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split()
+    liste = {}
+    for z in zeilen:
+        # strptime hängt von der Sprache des Geräts ab, darum von Hand.
+        t = re.search(r"notAfter=(\w{3}) +(\d+) (\d+):(\d+):(\d+) (\d{4}) GMT", z)
+        if not t or t[1] not in monate:
+            continue
+        ablauf = calendar.timegm((int(t[6]), monate.index(t[1]) + 1, int(t[2]), int(t[3]), int(t[4]), int(t[5])))
+        name = re.search(r"CN ?= ?([^,\t]+)", z) or re.search(r"DNS:([^,\s]+)", z)
+        c = Zertifikat(name[1].strip() if name else tr("Unbekannt"), int(z.split("\t")[0]), ablauf)
+        liste.setdefault((c.name, c.ablauf), c)
+    return sorted(liste.values(), key=lambda c: c.ablauf)
+
+
+def zertifikat_text(z):
+    if z.warnung == "abgelaufen":
+        return tr("{} ist abgelaufen").format(z.name)
+    return tr("{}: noch {} Tage gültig").format(z.name, z.tage) if z.tage != 1 else tr("{}: noch 1 Tag gültig").format(z.name)
+
+
 def software(text):
-    """(Name, Version, Bytes, Beschreibung, sauber installiert). Entfernte Pakete mit Restkonfiguration fehlen."""
-    liste = []
-    for z in text.splitlines():
+    """(Name, Version, Bytes, Beschreibung, sauber installiert, Herkunft). Entfernte mit Restkonfiguration fehlen."""
+    a = abschnitte(text)
+    liste, pakete = [], {}
+    for z in a["pakete"]:
         w = z.split("\t")
-        if len(w) == 5 and w[0][1:2] not in ("c", "n"):
+        if len(w) == 9 and w[0][1:2] not in ("c", "n"):
             liste.append((w[1], w[2], int(w[3] or 0) * 1024, w[4], w[0][1:2] == "i" and not w[0][2:].strip()))
-    return liste
+            pakete[w[1].split(":")[0]] = (w[5], w[6] == "yes", w[7], w[8])
+    woher = herkunft.bestimmen(pakete, a["manuell"], a["verlauf"], (a["erststart"] or [""])[0])
+    return [(*p, woher[p[0].split(":")[0]]) for p in liste]
 
 
 def dienste(text):
