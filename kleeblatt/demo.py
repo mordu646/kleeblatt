@@ -1,0 +1,104 @@
+"""Vier erfundene Server für `kleeblatt --demo`. Hier wird nichts verbunden und nichts ausgeführt."""
+import math
+import random
+import time
+
+from . import skripte
+from .verbindung import Fehler, Server
+
+SERVER = [
+    Server("Debian-VM", "192.0.2.10"),
+    Server("Oracle 1", "198.51.100.11"),
+    Server("Oracle 2", "198.51.100.12"),
+    Server("Oracle 3", "198.51.100.13"),
+]
+
+UPDATES = [
+    "openssl/stable-security 3.5.4-1~deb13u2 amd64 [upgradable from: 3.5.4-1~deb13u1]",
+    "libssl3t64/stable-security 3.5.4-1~deb13u2 amd64 [upgradable from: 3.5.4-1~deb13u1]",
+    "curl/stable 8.14.1-2+deb13u3 amd64 [upgradable from: 8.14.1-2+deb13u2]",
+    "tzdata/stable 2026c-0+deb13u1 all [upgradable from: 2026b-0+deb13u1]",
+]
+PAKETE = [("bash", "5.2.37-2", 7300, "GNU Bourne Again SHell"), ("curl", "8.14.1-2+deb13u2", 500, "command line tool for transferring data"),
+          ("openssh-server", "1:10.0p1-7", 2000, "secure shell (SSH) server"), ("openssl", "3.5.4-1~deb13u1", 2400, "Secure Sockets Layer toolkit"),
+          ("nginx", "1.26.3-3", 1300, "small, powerful, scalable web/proxy server"), ("tzdata", "2026b-0+deb13u1", 3100, "time zone and daylight-saving time data"),
+          ("systemd", "257.9-1~deb13u1", 11800, "system and service manager")]
+
+
+class Demo:
+    demo = True
+
+    def __init__(self):
+        self.start = time.time() - 86400 * 23
+        self.zaehler = {}
+        self.updates = {"Debian-VM": UPDATES[:], "Oracle 1": UPDATES[2:], "Oracle 2": [], "Oracle 3": []}
+        self.neustart = {"Oracle 2"}
+
+    def _da(self, server):
+        if server.name == "Oracle 3":
+            time.sleep(.3)
+            raise Fehler("Der Server ist nicht erreichbar.", "offline")
+
+    def ausfuehren(self, server, skript, zeit=40):
+        self._da(server)
+        n = [s.name for s in SERVER].index(server.name) if server in SERVER else 1
+        if skript == skripte.METRIKEN:
+            return self._metriken(server.name, n)
+        if skript == skripte.SYSTEM:
+            kernel = "6.12.57+deb13-amd64" if n == 0 else "6.12.57+deb13-cloud-arm64"
+            return "\n".join([
+                "@@os", 'PRETTY_NAME="Debian GNU/Linux 13 (trixie)"', "@@kernel", kernel, "x86_64" if n == 0 else "aarch64",
+                "@@kernel_neu", kernel, "@@neustart", *(["ja"] if server.name in self.neustart else []),
+                "@@fehler", *(["certbot.service"] if n == 1 else []), "@@updates", *self.updates.get(server.name, []),
+                "@@gehalten", "@@listenalter", "5400", "@@internet", f"{4 + 5 * n}.3", "@@fertig"])
+        if skript == skripte.SOFTWARE:
+            return "\n".join(f"ii \t{a}\t{b}\t{c}\t{d}" for a, b, c, d in PAKETE)
+        if skript == skripte.DIENSTE:
+            return ("ssh.service loaded active running OpenBSD Secure Shell server\n"
+                    "nginx.service loaded active running A high performance web server\n"
+                    "cron.service loaded active running Regular background program processing daemon\n"
+                    + ("certbot.service loaded failed failed Certbot\n" if n == 1 else ""))
+        if skript in skripte.VORSCHAU.values():
+            return "\n".join(f"Inst {u.split('/')[0]} [alt] (neu)" for u in self.updates.get(server.name, []))
+        return ""
+
+    def _metriken(self, name, n):
+        t = time.time()
+        z = self.zaehler.setdefault(name, dict(t=t - 5, ges=1000, frei=900, rx=10**9, tx=10**8))
+        dt, z["t"] = t - z["t"], t
+        last = min(.95, max(.02, .12 + .1 * n + .1 * math.sin(t / 25 + n) + random.uniform(-.05, .05)))
+        z["ges"] += int(dt * 100000)
+        z["frei"] += int(dt * 100000 * (1 - last))
+        z["rx"] += int(dt * random.uniform(2e4, 9e5) * (n + 1))
+        z["tx"] += int(dt * random.uniform(1e4, 2e5) * (n + 1))
+        ram = 8 * 1024**2 if n == 0 else 24 * 1024**2
+        frei = int(ram * (.55 - .18 * n + .02 * math.sin(t / 60)))
+        voll = [41, 93, 58][min(n, 2)]
+        return "\n".join([
+            "@@cpu", f"cpu {z['ges'] - z['frei']} 0 0 {z['frei']} 0 0 0 0 0 0", "@@kerne", "4", "@@speicher",
+            f"MemTotal: {ram} kB", f"MemAvailable: {frei} kB", "SwapTotal: 0 kB", "SwapFree: 0 kB",
+            "@@last", f"{last * 4:.2f} {last * 3.6:.2f} {last * 3.2:.2f} 1/200 4242", "@@laufzeit", f"{t - self.start:.2f} 0",
+            "@@route", "ens3", "@@netz", "a", "b", f"ens3: {z['rx']} 0 0 0 0 0 0 0 {z['tx']} 0 0 0 0 0 0 0",
+            "@@platten", f"/dev/sda1 ext4 48000000 {480000 * voll} 1 {voll}% /", "@@fertig"])
+
+    def verfolgen(self, server, skript, zeile):
+        self._da(server)
+        zeile("Demo: Es wird nichts wirklich installiert.\n")
+        offen = [] if skript == skripte.aktion("listen") else self.updates.get(server.name, [])
+        for u in offen[:]:
+            time.sleep(.4)
+            zeile(f"Setting up {u.split('/')[0]} ...\n")
+        if offen:
+            self.updates[server.name] = []
+        return 0
+
+    def neustarten(self, server, skript):
+        self._da(server)
+        self.neustart.discard(server.name)
+
+    def erreichbar(self, server):
+        self._da(server)
+        return (.6, "LAN") if server.name == "Debian-VM" else (random.uniform(14, 19), "WAN")
+
+    def terminal(self, server):
+        raise Fehler("In der Demo gibt es kein Terminal.")

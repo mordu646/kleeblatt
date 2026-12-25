@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Kleeblatt
+Comment=Debian-Server über SSH im Blick behalten und aktualisieren
+Exec=kleeblatt
+Icon=bid.mordulab.Kleeblatt
+Terminal=false
+Categories=System;Monitor;
+Keywords=Server;SSH;Debian;Update;
+StartupWMClass=bid.mordulab.Kleeblatt
