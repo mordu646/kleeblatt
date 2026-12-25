@@ -9,7 +9,9 @@ import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
-DATEI = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "kleeblatt" / "server.json"
+from .i18n import tr
+from .pfade import SERVERLISTE
+
 STEUERUNG = Path(os.environ.get("XDG_RUNTIME_DIR") or Path.home() / ".cache") / "kleeblatt"
 
 
@@ -30,14 +32,14 @@ class Server:
 
     def pruefen(self):
         if not self.name.strip():
-            raise ValueError("Bitte einen Namen eingeben.")
+            raise ValueError(tr("Bitte einen Namen eingeben."))
         # Ein führender Bindestrich würde von ssh als Option gelesen.
         if not re.fullmatch(r"[A-Za-z0-9_\[:][A-Za-z0-9_.:%\]-]*", self.adresse):
-            raise ValueError("Die Adresse ist kein gültiger Hostname und keine IP.")
+            raise ValueError(tr("Die Adresse ist kein gültiger Hostname und keine IP."))
         if self.benutzer and not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", self.benutzer):
-            raise ValueError("Der Benutzername enthält ungültige Zeichen.")
+            raise ValueError(tr("Der Benutzername enthält ungültige Zeichen."))
         if not 0 <= self.port <= 65535:
-            raise ValueError("Der Port muss zwischen 1 und 65535 liegen.")
+            raise ValueError(tr("Der Port muss zwischen 1 und 65535 liegen."))
 
     def ziel(self):
         a = []
@@ -52,16 +54,34 @@ class Server:
 
 def laden():
     try:
-        return [Server(**s) for s in json.loads(DATEI.read_text())]
+        return [Server(**s) for s in json.loads(SERVERLISTE.read_text())]
     except FileNotFoundError:
         return []
 
 
+def als_text(liste):
+    return json.dumps([asdict(s) for s in liste], indent=2, ensure_ascii=False) + "\n"
+
+
+def aus_text(text):
+    """Liest eine exportierte Liste. Sie kommt von außen, darum wird jeder Eintrag geprüft."""
+    try:
+        liste = [Server(**s) for s in json.loads(text)]
+        if not all(isinstance(w, str) for s in liste for w in (s.name, s.adresse, s.benutzer, s.schluessel)) \
+                or not all(type(s.port) is int for s in liste):
+            raise TypeError
+    except (ValueError, TypeError):
+        raise ValueError(tr("Das ist keine Serverliste von Kleeblatt.")) from None
+    for s in liste:
+        s.pruefen()
+    return liste
+
+
 def speichern(liste):
-    DATEI.parent.mkdir(parents=True, exist_ok=True)
-    neu = DATEI.with_suffix(".neu")
-    neu.write_text(json.dumps([asdict(s) for s in liste], indent=2, ensure_ascii=False) + "\n")
-    neu.replace(DATEI)
+    SERVERLISTE.parent.mkdir(parents=True, exist_ok=True)
+    neu = SERVERLISTE.with_suffix(".neu")
+    neu.write_text(als_text(liste))
+    neu.replace(SERVERLISTE)
 
 
 def config_hosts():
@@ -76,21 +96,21 @@ def config_hosts():
 def deuten(fehlertext):
     t = fehlertext.lower()
     if "remote host identification has changed" in t:
-        return Fehler("Achtung: Der Server meldet sich mit einem anderen Host-Schlüssel als bisher. "
-                      "Kläre erst, warum, bevor du dich verbindest.", "hostkey")
+        return Fehler(tr("Achtung: Der Server meldet sich mit einem anderen Host-Schlüssel als bisher. "
+                      "Kläre erst, warum, bevor du dich verbindest."), "hostkey")
     if "host key verification failed" in t:
-        return Fehler("Der Server ist diesem Gerät noch nicht bekannt. Verbinde dich einmal im Terminal "
-                      "und bestätige dort den Fingerabdruck. Danach auf Neu abfragen klicken.", "hostkey")
+        return Fehler(tr("Der Server ist diesem Gerät noch nicht bekannt. Verbinde dich einmal im Terminal "
+                      "und bestätige dort den Fingerabdruck. Danach auf Neu abfragen klicken."), "hostkey")
     if "permission denied" in t:
-        return Fehler("Der Server lehnt den SSH-Schlüssel ab. Stimmen Benutzer und Schlüssel? "
-                      "Danach auf Neu abfragen klicken.", "schluessel")
+        return Fehler(tr("Der Server lehnt den SSH-Schlüssel ab. Stimmen Benutzer und Schlüssel? "
+                      "Danach auf Neu abfragen klicken."), "schluessel")
     if "sudo:" in t:
-        return Fehler("Dafür braucht der Benutzer sudo ohne Passwort. Wie das geht, steht in der README "
-                      "unter „Rechte auf den Servern“.", "sudo")
+        return Fehler(tr("Dafür braucht der Benutzer sudo ohne Passwort. Wie das geht, steht in der Anleitung (F1) "
+                      "unter „Rechte auf den Servern“."), "sudo")
     if any(x in t for x in ("timed out", "no route", "refused", "could not resolve", "unreachable", "closed by")):
-        return Fehler("Der Server ist nicht erreichbar.", "offline")
+        return Fehler(tr("Der Server ist nicht erreichbar."), "offline")
     zeilen = [z for z in fehlertext.strip().splitlines() if z.strip()]
-    return Fehler(zeilen[-1] if zeilen else "Unbekannter Fehler.")
+    return Fehler(zeilen[-1] if zeilen else tr("Unbekannter Fehler."))
 
 
 class SSH:
@@ -109,7 +129,7 @@ class SSH:
             p = subprocess.run(self._befehl(server), input=skript, capture_output=True, text=True,
                                errors="replace", timeout=zeit)
         except subprocess.TimeoutExpired:
-            raise Fehler("Der Server antwortet nicht rechtzeitig.", "offline") from None
+            raise Fehler(tr("Der Server antwortet nicht rechtzeitig."), "offline") from None
         if p.returncode:
             raise deuten(p.stderr)
         return p.stdout
@@ -141,7 +161,7 @@ class SSH:
         if not gestartet:
             raise deuten("".join(letzte))
         if ende is None:
-            raise Fehler("Die Verbindung ist abgerissen. Der Vorgang läuft auf dem Server wahrscheinlich weiter.",
+            raise Fehler(tr("Die Verbindung ist abgerissen. Der Vorgang läuft auf dem Server wahrscheinlich weiter."),
                          "offline")
         if ende and any(z.startswith("sudo:") for z in letzte):
             raise deuten("".join(letzte))
@@ -159,7 +179,7 @@ class SSH:
                 ms = (time.monotonic() - start) * 1000
                 ip = ipaddress.ip_address(s.getpeername()[0].split("%")[0])
         except OSError:
-            raise Fehler("Der Server ist nicht erreichbar.", "offline") from None
+            raise Fehler(tr("Der Server ist nicht erreichbar."), "offline") from None
         if ip.version == 4 and ip in ipaddress.ip_network("100.64.0.0/10"):
             return ms, "VPN"
         return ms, "LAN" if ip.is_private else "WAN"
@@ -171,4 +191,4 @@ class SSH:
                 return
             except FileNotFoundError:
                 continue
-        raise Fehler("Kein Terminal gefunden.")
+        raise Fehler(tr("Kein Terminal gefunden."))

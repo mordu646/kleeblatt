@@ -2,6 +2,8 @@
 import re
 from dataclasses import dataclass, field
 
+from .i18n import tr, zahl
+
 
 @dataclass
 class Metriken:
@@ -39,7 +41,7 @@ class Update:
 
 @dataclass
 class System:
-    os: str = "Unbekannt"
+    os: str = ""
     kernel: str = ""
     arch: str = ""
     release: str = ""                # neue Ubuntu-Version, z. B. "26.04.1 LTS"; leer = keine bekannt
@@ -59,7 +61,7 @@ def abschnitte(text):
         else:
             zeilen.append(z)
     if "fertig" not in teile:
-        raise ValueError("Der Server hat unvollständig geantwortet.")
+        raise ValueError(tr("Der Server hat unvollständig geantwortet."))
     return teile
 
 
@@ -126,13 +128,13 @@ def system(text):
     a = abschnitte(text)
     s = System()
     os = dict(z.split("=", 1) for z in a["os"] if "=" in z)
-    s.os = os.get("PRETTY_NAME", "Unbekannt").strip('"')
+    s.os = os.get("PRETTY_NAME", tr("Unbekannt")).strip('"')
     s.kernel, s.arch = (a["kernel"] + ["", ""])[:2]
     passend = [k for k in a["kernel_neu"] if _variante(k) == _variante(s.kernel)]
     if a["neustart"]:
-        s.neustart = "Ein installiertes Update verlangt einen Neustart."
+        s.neustart = tr("Ein installiertes Update verlangt einen Neustart.")
     elif passend and passend[-1] != s.kernel:
-        s.neustart = f"Neuer Kernel {passend[-1]} ist installiert, aktiv ist noch {s.kernel}."
+        s.neustart = tr("Neuer Kernel {} ist installiert, aktiv ist noch {}.").format(passend[-1], s.kernel)
     t = re.search(r"New release '([^']+)' available", "\n".join(a.get("release", [])))
     # Nach dem Versionssprung kann der alte Hinweis noch eine Weile liegen bleiben.
     if t and not t[1].startswith(os.get("VERSION_ID", "-").strip('"')):
@@ -182,7 +184,7 @@ def vorschau(text):
 def groesse(b, takt=""):
     for e in ("B", "KB", "MB", "GB", "TB"):
         if b < 1024 or e == "TB":
-            return f"{b:.0f} {e}{takt}" if e in ("B", "KB") or b >= 100 else f"{b:.1f} {e}{takt}".replace(".", ",")
+            return f"{b:.0f} {e}{takt}" if e in ("B", "KB") or b >= 100 else zahl(f"{b:.1f} {e}{takt}")
         b /= 1024
 
 
@@ -190,7 +192,7 @@ def dauer(s):
     s = int(s)
     if s >= 86400:
         t = s // 86400
-        return f"{t} Tag{'e' if t != 1 else ''}, {s % 86400 // 3600} Std."
+        return tr("{} Tag, {} Std." if t == 1 else "{} Tage, {} Std.").format(t, s % 86400 // 3600)
     if s >= 3600:
-        return f"{s // 3600} Std., {s % 3600 // 60} Min."
-    return f"{max(1, s // 60)} Min."
+        return tr("{} Std., {} Min.").format(s // 3600, s % 3600 // 60)
+    return tr("{} Min.").format(max(1, s // 60))

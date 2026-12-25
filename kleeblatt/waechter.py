@@ -6,6 +6,7 @@ from collections import deque
 from gi.repository import GLib, GObject
 
 from . import auswertung, skripte
+from .i18n import tr
 from .verbindung import Fehler
 
 TAKT = 5            # Sekunden zwischen zwei Messungen
@@ -83,7 +84,7 @@ class Beobachter(GObject.Object):
             except Exception as e:   # unerwartete Ausgabe darf die Abfrage nicht für immer beenden
                 vorher, pause = None, TAKT_OFFLINE
                 self._system_faellig = 0
-                self._melden(status="fehler", meldung=f"Antwort nicht verstanden: {e}", fehlerart="sonst")
+                self._melden(status="fehler", meldung=tr("Antwort nicht verstanden: {}").format(e), fehlerart="sonst")
             self._wecker.wait(pause)
 
 

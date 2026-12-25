@@ -1,6 +1,8 @@
 """Kleine Bedienelemente: Messbalken, Verlauf, Statuspunkt."""
 from gi.repository import Adw, Gtk, Pango
 
+from .i18n import tr
+
 CSS = """
 .karte { padding: 16px; }
 .punkt { min-width: 10px; min-height: 10px; border-radius: 5px; background: alpha(currentColor, .35); }
@@ -88,7 +90,7 @@ class Verlauf(Gtk.Box):
         else:
             i = self._stelle(self.flaeche.get_width())
             her = (len(self.punkte) - 1 - i) * 5
-            wann = f"vor {her // 60}:{her % 60:02d} Min." if her else "jetzt"
+            wann = tr("vor {} Min.").format(f"{her // 60}:{her % 60:02d}") if her else tr("jetzt")
             self.wert.set_label(f"{wann}  {self.form(self.punkte[i])}")
         self.flaeche.queue_draw()
 

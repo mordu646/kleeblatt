@@ -4,6 +4,7 @@ import random
 import time
 
 from . import skripte
+from .i18n import tr
 from .verbindung import Fehler, Server
 
 SERVER = [
@@ -37,7 +38,7 @@ class Demo:
     def _da(self, server):
         if server.name == "Oracle 3":
             time.sleep(.3)
-            raise Fehler("Der Server ist nicht erreichbar.", "offline")
+            raise Fehler(tr("Der Server ist nicht erreichbar."), "offline")
 
     def ausfuehren(self, server, skript, zeit=40):
         self._da(server)
@@ -102,4 +103,4 @@ class Demo:
         return (.6, "LAN") if server.name == "Debian-VM" else (random.uniform(14, 19), "WAN")
 
     def terminal(self, server):
-        raise Fehler("In der Demo gibt es kein Terminal.")
+        raise Fehler(tr("In der Demo gibt es kein Terminal."))

@@ -2,18 +2,19 @@
 from gi.repository import Adw, GLib, Gtk
 
 from .bausteine import text
+from .i18n import tr
 from .verbindung import Server, config_hosts
 
 
 class ServerDialog(Adw.Dialog):
     def __init__(self, server, sichern):
-        super().__init__(title="Server bearbeiten" if server else "Server hinzufügen", content_width=460)
+        super().__init__(title=tr("Server bearbeiten") if server else tr("Server hinzufügen"), content_width=460)
         self.sichern = sichern
         s = server or Server("", "")
         kopf = Adw.HeaderBar(show_start_title_buttons=False, show_end_title_buttons=False)
-        ab = Gtk.Button(label="Abbrechen")
+        ab = Gtk.Button(label=tr("Abbrechen"))
         ab.connect("clicked", lambda _b: self.close())
-        ok = Gtk.Button(label="Speichern", css_classes=["suggested-action"])
+        ok = Gtk.Button(label=tr("Speichern"), css_classes=["suggested-action"])
         ok.connect("clicked", self._speichern)
         kopf.pack_start(ab)
         kopf.pack_end(ok)
@@ -22,22 +23,22 @@ class ServerDialog(Adw.Dialog):
         self.fehler = Adw.Banner()
         vorschlaege = config_hosts()
         if vorschlaege and not server:
-            g = Adw.PreferencesGroup(title="Aus ~/.ssh/config")
-            wahl = Adw.ComboRow(title="Übernehmen", model=Gtk.StringList.new(["Nichts", *vorschlaege]))
+            g = Adw.PreferencesGroup(title=tr("Aus ~/.ssh/config"))
+            wahl = Adw.ComboRow(title=tr("Übernehmen"), model=Gtk.StringList.new([tr("Nichts"), *vorschlaege]))
             wahl.connect("notify::selected", lambda w, _p: self._uebernehmen(w.get_selected_item().get_string()
                                                                             if w.get_selected() else ""))
             g.add(wahl)
             seite.add(g)
         g = Adw.PreferencesGroup()
-        self.name = Adw.EntryRow(title="Name", text=s.name)
-        self.adresse = Adw.EntryRow(title="Adresse (Hostname, IP oder Host aus ~/.ssh/config)", text=s.adresse)
+        self.name = Adw.EntryRow(title=tr("Name"), text=s.name)
+        self.adresse = Adw.EntryRow(title=tr("Adresse (Hostname, IP oder Host aus ~/.ssh/config)"), text=s.adresse)
         for z in (self.name, self.adresse):
             g.add(z)
         seite.add(g)
-        g = Adw.PreferencesGroup(description="Leer lassen, dann gilt, was SSH auch im Terminal nimmt.")
-        self.benutzer = Adw.EntryRow(title="Benutzer", text=s.benutzer)
-        self.port = Adw.EntryRow(title="Port", text=str(s.port or ""), input_purpose=Gtk.InputPurpose.DIGITS)
-        self.schluessel = Adw.EntryRow(title="Pfad zum privaten Schlüssel", text=s.schluessel)
+        g = Adw.PreferencesGroup(description=tr("Leer lassen, dann gilt, was SSH auch im Terminal nimmt."))
+        self.benutzer = Adw.EntryRow(title=tr("Benutzer"), text=s.benutzer)
+        self.port = Adw.EntryRow(title=tr("Port"), text=str(s.port or ""), input_purpose=Gtk.InputPurpose.DIGITS)
+        self.schluessel = Adw.EntryRow(title=tr("Pfad zum privaten Schlüssel"), text=s.schluessel)
         for z in (self.benutzer, self.port, self.schluessel):
             g.add(z)
         seite.add(g)
@@ -55,7 +56,7 @@ class ServerDialog(Adw.Dialog):
         try:
             port = self.port.get_text().strip()
             if port and not port.isdecimal():
-                raise ValueError("Der Port muss eine Zahl sein.")
+                raise ValueError(tr("Der Port muss eine Zahl sein."))
             s = Server(self.name.get_text().strip(), self.adresse.get_text().strip(), self.benutzer.get_text().strip(),
                        int(port or 0), self.schluessel.get_text().strip())
             s.pruefen()
@@ -76,7 +77,7 @@ class Protokoll(Adw.Dialog):
                                  wrap_mode=Gtk.WrapMode.WORD_CHAR, css_classes=["protokoll"])
         self.roll = Gtk.ScrolledWindow(child=self.feld, vexpand=True)
         self.kreisel = Adw.Spinner()
-        self.status = text("Läuft … Du kannst das Fenster schließen, der Vorgang geht weiter.", wrap=True, hexpand=True)
+        self.status = text(tr("Läuft … Du kannst das Fenster schließen, der Vorgang geht weiter."), wrap=True, hexpand=True)
         fuss = Gtk.Box(spacing=10, margin_start=16, margin_end=16, margin_top=10, margin_bottom=10)
         fuss.append(self.kreisel)
         fuss.append(self.status)
