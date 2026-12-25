@@ -77,6 +77,8 @@ class Beobachter(GObject.Object):
             except Fehler as f:
                 vorher, weg_faellig, pause = None, 0, TAKT_OFFLINE
                 self._system_faellig = 0
+                if f.art in ("schluessel", "hostkey"):
+                    pause = None     # Nicht weiter anklopfen, sonst sperrt fail2ban das Gerät. Weiter mit auffrischen().
                 self._melden(status="offline" if f.art == "offline" else "fehler", meldung=str(f), fehlerart=f.art)
             except Exception as e:   # unerwartete Ausgabe darf die Abfrage nicht für immer beenden
                 vorher, pause = None, TAKT_OFFLINE

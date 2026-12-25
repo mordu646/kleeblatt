@@ -80,9 +80,10 @@ def deuten(fehlertext):
                       "Kläre erst, warum, bevor du dich verbindest.", "hostkey")
     if "host key verification failed" in t:
         return Fehler("Der Server ist diesem Gerät noch nicht bekannt. Verbinde dich einmal im Terminal "
-                      "und bestätige dort den Fingerabdruck.", "hostkey")
+                      "und bestätige dort den Fingerabdruck. Danach auf Neu abfragen klicken.", "hostkey")
     if "permission denied" in t:
-        return Fehler("Der Server lehnt den SSH-Schlüssel ab. Stimmen Benutzer und Schlüssel?", "schluessel")
+        return Fehler("Der Server lehnt den SSH-Schlüssel ab. Stimmen Benutzer und Schlüssel? "
+                      "Danach auf Neu abfragen klicken.", "schluessel")
     if "sudo:" in t:
         return Fehler("Dafür braucht der Benutzer sudo ohne Passwort. Wie das geht, steht in der README "
                       "unter „Rechte auf den Servern“.", "sudo")

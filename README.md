@@ -2,7 +2,7 @@
 
 Kleiner Server-Manager für Debian-Systeme. Eine GNOME-App, die über SSH arbeitet, ohne Agenten auf den Servern.
 
-> Prototyp 0.1.0. Getestet gegen einen Ubuntu-Container über SSH, noch nicht gegen ein echtes Debian. Der Neustart-Knopf ist nur in der Demo erprobt.
+> Prototyp 0.1.0. Updates sind an einem Ubuntu-Container über SSH getestet, die Anzeigen auch an einem echten Ubuntu 24.04. Der Neustart-Knopf ist bisher nur in der Demo erprobt.
 
 ![Übersicht](docs/bilder/uebersicht.png)
 
@@ -50,6 +50,7 @@ Wer `apt-get` als root starten darf, kann damit praktisch alles auf dem Server. 
 
 - Die App ruft das normale `ssh` auf. Schlüssel, Agent und `~/.ssh/config` gelten wie im Terminal.
 - Alle Befehle, die auf den Servern laufen, stehen in [`kleeblatt/skripte.py`](kleeblatt/skripte.py).
+- Lehnt ein Server den Schlüssel ab, versucht Kleeblatt es erst nach „Neu abfragen“ wieder, damit `fail2ban` das Gerät nicht sperrt.
 - Metriken kommen alle 5 Sekunden, der Systemzustand alle 15 Minuten. Überwacht wird nur, solange die App läuft.
 - Ein laufendes Upgrade ist von der Verbindung abgekoppelt. Bricht SSH ab, läuft `apt` auf dem Server weiter.
 - Geänderte Konfigurationsdateien bleiben beim Upgrade erhalten.
