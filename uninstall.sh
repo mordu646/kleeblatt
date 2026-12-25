@@ -6,4 +6,5 @@ rm -f -- "$daten"/kleeblatt/kleeblatt/*.py "$daten"/kleeblatt/kleeblatt/__pycach
 rmdir -- "$daten/kleeblatt/kleeblatt/__pycache__" "$daten/kleeblatt/kleeblatt" "$daten/kleeblatt" 2>/dev/null || true
 rm -f -- "$daten/icons/hicolor/scalable/apps/bid.mordulab.Kleeblatt.svg" \
     "$daten/applications/bid.mordulab.Kleeblatt.desktop" "$HOME/.local/bin/kleeblatt"
+[ ! -d "$daten/icons/hicolor" ] || touch "$daten/icons/hicolor"
 echo "Entfernt."
