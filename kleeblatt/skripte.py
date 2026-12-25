@@ -25,6 +25,7 @@ echo @@os; cat /etc/os-release
 echo @@kernel; uname -r; uname -m
 echo @@kernel_neu; ls -v /boot/vmlinuz-* 2>/dev/null | sed 's|.*/vmlinuz-||'
 echo @@neustart; [ -e /run/reboot-required ] && echo ja
+echo @@release; cat /var/lib/ubuntu-release-upgrader/release-upgrade-available 2>/dev/null
 echo @@fehler; systemctl --failed --no-legend --plain 2>/dev/null | awk '{ print $1 }'
 echo @@updates; apt list --upgradable 2>/dev/null
 echo @@gehalten; apt-mark showhold 2>/dev/null

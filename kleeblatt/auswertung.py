@@ -42,6 +42,7 @@ class System:
     os: str = "Unbekannt"
     kernel: str = ""
     arch: str = ""
+    release: str = ""                # neue Ubuntu-Version, z. B. "26.04.1 LTS"; leer = keine bekannt
     neustart: str = ""               # Grund, leer = nicht nötig
     fehler: list = field(default_factory=list)
     updates: list = field(default_factory=list)
@@ -132,6 +133,10 @@ def system(text):
         s.neustart = "Ein installiertes Update verlangt einen Neustart."
     elif passend and passend[-1] != s.kernel:
         s.neustart = f"Neuer Kernel {passend[-1]} ist installiert, aktiv ist noch {s.kernel}."
+    t = re.search(r"New release '([^']+)' available", "\n".join(a.get("release", [])))
+    # Nach dem Versionssprung kann der alte Hinweis noch eine Weile liegen bleiben.
+    if t and not t[1].startswith(os.get("VERSION_ID", "-").strip('"')):
+        s.release = t[1]
     s.fehler = [z for z in a["fehler"] if z]
     s.updates = updates(a["updates"])
     s.gehalten = [z for z in a["gehalten"] if z]

@@ -228,17 +228,28 @@ class ServerSeite(Adw.NavigationPage):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=18, margin_top=18, margin_bottom=24,
                       margin_start=18, margin_end=18)
         knoepfe = Adw.WrapBox(child_spacing=8, line_spacing=8)
-        self.knoepfe = []
+        self.knoepfe = {}
         for name, titel, hilfe, art in (
                 ("upgrade", "Updates installieren", "apt-get upgrade: entfernt keine Pakete", "suggested-action"),
-                ("voll", "Vollständiges Upgrade", "apt-get full-upgrade: darf auch Pakete entfernen", ""),
+                ("voll", "Updates mit Paket-Entfernung", "apt-get full-upgrade: entfernt Pakete, wenn ein Update das verlangt", ""),
                 ("listen", "Nach Updates suchen", "apt-get update: lädt die Paketlisten neu", "")):
             k = Gtk.Button(label=titel, tooltip_text=hilfe, css_classes=["pill", *([art] if art else [])])
             k.connect("clicked", lambda _k, name=name: self.fenster.apt(self.b, name))
             knoepfe.append(k)
-            self.knoepfe.append(k)
+            self.knoepfe[name] = k
+        self.hinweise = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+        self.neustart_zeile = Adw.ActionRow(title="Neustart nötig", use_markup=False)
+        self.neustart_knopf = Gtk.Button(label="Neu starten …", valign=Gtk.Align.CENTER)
+        self.neustart_knopf.connect("clicked", lambda _k: self.fenster.neustart_fragen(self.b))
+        self.neustart_zeile.add_suffix(self.neustart_knopf)
+        self.release_zeile = Adw.ActionRow(use_markup=False, subtitle=(
+            "Neue Hauptversion, kein normales Update. Kleeblatt installiert sie nicht. Vor dem Umstieg ein Backup machen "
+            "und prüfen, ob deine Dienste die neue Version unterstützen."))
+        self.hinweise.append(self.neustart_zeile)
+        self.hinweise.append(self.release_zeile)
+        box.append(self.hinweise)
         box.append(knoepfe)
-        self.update_info = text("", "dim-label", wrap=True)
+        self.update_info = text("", "dim-label", wrap=True, ellipsize=Pango.EllipsizeMode.NONE)
         box.append(self.update_info)
         self.update_liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         box.append(self.update_liste)
@@ -280,8 +291,9 @@ class ServerSeite(Adw.NavigationPage):
         self.banner.set_button_label("Terminal öffnen" if b.fehlerart in ("hostkey", "schluessel") else None)
         frei = online and not b.vorgang
         self.aus.set_sensitive(frei)
-        for k in self.knoepfe:
-            k.set_sensitive(frei)
+        self.neustart_knopf.set_sensitive(frei)
+        for name, k in self.knoepfe.items():
+            k.set_sensitive(frei and (name == "listen" or bool(s and s.updates)))
         for k, kurve in self.kurven.items():
             kurve.setzen(b.verlauf[k])
         z = self.zeilen
@@ -316,7 +328,14 @@ class ServerSeite(Adw.NavigationPage):
         stand = f"Paketlisten zuletzt geladen vor {dauer(s.listenalter).rstrip('.')}." if s.listenalter is not None else \
             "Die Paketlisten wurden noch nie geladen."
         gehalten = f" Zurückgehalten: {', '.join(s.gehalten)}." if s.gehalten else ""
-        self.update_info.set_label(("" if s.updates else "Keine Updates offen. ") + stand + gehalten)
+        erklaerung = (f"\nBeide Update-Knöpfe bleiben bei {s.os}. Der mit Paket-Entfernung ist nur nötig, wenn nach "
+                      "„Updates installieren“ noch etwas offen bleibt.") if s.updates else ""
+        self.update_info.set_label(("" if s.updates else "Alles installiert, keine Updates offen. ") + stand + gehalten + erklaerung)
+        self.neustart_zeile.set_visible(bool(s.neustart))
+        self.neustart_zeile.set_subtitle(s.neustart)
+        self.release_zeile.set_visible(bool(s.release))
+        self.release_zeile.set_title(f"Ubuntu {s.release} ist verfügbar")
+        self.hinweise.set_visible(bool(s.neustart or s.release))
         leeren(self.update_liste)
         self.update_liste.set_visible(bool(s.updates))
         for u in s.updates:

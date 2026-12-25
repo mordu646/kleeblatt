@@ -2,7 +2,7 @@
 
 Kleiner Server-Manager für Debian-Systeme. Eine GNOME-App, die über SSH arbeitet, ohne Agenten auf den Servern.
 
-> Prototyp 0.1.0. Updates sind an einem Ubuntu-Container über SSH getestet, die Anzeigen auch an einem echten Ubuntu 24.04. Der Neustart-Knopf ist bisher nur in der Demo erprobt.
+> Prototyp 0.1.0. Anzeigen und Updates laufen auf echten Servern mit Ubuntu 24.04, Debian ist noch nicht erprobt. Der Neustart-Knopf ist bisher nur in der Demo erprobt.
 
 ![Übersicht](docs/bilder/uebersicht.png)
 
@@ -10,7 +10,8 @@ Kleiner Server-Manager für Debian-Systeme. Eine GNOME-App, die über SSH arbeit
 
 - **Übersicht:** CPU, RAM, Speicher, Netzverkehr und Antwortzeit aller Server, dazu offene Updates, nötige Neustarts und fehlgeschlagene Dienste.
 - **Verbindung:** zeigt, ob der Server über LAN, WAN oder VPN erreicht wird, und ob er selbst ins Internet kommt.
-- **Updates:** suchen, installieren, vollständiges Upgrade. Vor dem Installieren zeigt eine Vorschau, was neu dazukommt oder entfernt wird.
+- **Updates:** suchen und installieren, auf Wunsch auch solche, für die Pakete entfernt werden müssen (`apt-get full-upgrade`). Vor dem Installieren zeigt eine Vorschau, was neu dazukommt oder entfernt wird.
+- **Neue Ubuntu-Version:** wird als Hinweis angezeigt, aber nie installiert.
 - **Neustart:** mit Rückfrage. Kleeblatt erkennt auch, wenn ein neuer Kernel installiert, aber noch nicht aktiv ist.
 - **Software und Dienste:** durchsuchbare Listen.
 

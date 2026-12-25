@@ -47,8 +47,9 @@ class Demo:
         if skript == skripte.SYSTEM:
             kernel = "6.12.57+deb13-amd64" if n == 0 else "6.12.57+deb13-cloud-arm64"
             return "\n".join([
-                "@@os", 'PRETTY_NAME="Debian GNU/Linux 13 (trixie)"', "@@kernel", kernel, "x86_64" if n == 0 else "aarch64",
+                "@@os", 'PRETTY_NAME="Ubuntu 24.04.5 LTS"' if n == 2 else 'PRETTY_NAME="Debian GNU/Linux 13 (trixie)"', "@@kernel", kernel, "x86_64" if n == 0 else "aarch64",
                 "@@kernel_neu", kernel, "@@neustart", *(["ja"] if server.name in self.neustart else []),
+                "@@release", *(["New release '26.04.1 LTS' available."] if n == 2 else []),
                 "@@fehler", *(["certbot.service"] if n == 1 else []), "@@updates", *self.updates.get(server.name, []),
                 "@@gehalten", "@@listenalter", "5400", "@@internet", f"{4 + 5 * n}.3", "@@fertig"])
         if skript == skripte.SOFTWARE:

@@ -64,6 +64,14 @@ class System(unittest.TestCase):
         # Ein neuerer Kernel einer anderen Variante zählt nicht.
         self.assertFalse(a.system(self.text("6.1.0-28-cloud-amd64", "6.1.0-28-cloud-amd64\n6.1.0-31-amd64")).neustart)
 
+    def test_neue_ubuntu_version(self):
+        def release(version):
+            return a.system(self.text("1", "1").replace("@@kernel\n", f'VERSION_ID="{version}"\n@@kernel\n').replace(
+                "@@fehler", "@@release\nNew release '26.04.1 LTS' available.\n@@fehler")).release
+        self.assertEqual(release("24.04"), "26.04.1 LTS")
+        self.assertEqual(release("26.04"), "")
+        self.assertEqual(a.system(self.text("1", "1")).release, "")
+
     def test_updates(self):
         s = a.system(self.text("1-amd64", "1-amd64", "zlib/stable 2 amd64 [upgradable from: 1]\n"
                                "openssl/stable,stable-security 3 amd64 [upgradable from: 2]"))

@@ -14,7 +14,7 @@ from .demo import SERVER, Demo  # noqa: E402
 from .dialoge import Protokoll, ServerDialog  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
 
-TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Vollständiges Upgrade"}
+TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung"}
 
 
 class Fenster(Adw.ApplicationWindow):
