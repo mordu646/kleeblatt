@@ -25,6 +25,8 @@ DE = [
      "• Updates mit Paket-Entfernung: nur nötig, wenn danach noch etwas offen bleibt\n\n"
      "Vor dem Installieren siehst du, was neu dazukommt oder entfernt wird. Bricht die Verbindung ab, "
      "läuft apt auf dem Server weiter. Deine geänderten Konfigurationsdateien bleiben erhalten.\n\n"
+     "Aufräumen entfernt Pakete, die nichts mehr braucht, zum Beispiel alte Kernel, und löscht heruntergeladene "
+     "Paketdateien (apt-get autoremove und clean). Auch hier siehst du vorher, was wegfällt.\n\n"
      "Eine neue Ubuntu-Version zeigt Kleeblatt nur an und installiert sie nie."),
     ("Neustart",
      "Kleeblatt meldet, wenn ein Update einen Neustart verlangt oder ein neuer Kernel noch nicht aktiv ist. "
@@ -72,6 +74,8 @@ EN = [
      "• Updates with package removal: only needed if something is still open afterwards\n\n"
      "Before installing you see what gets added or removed. If the connection drops, "
      "apt keeps running on the server. Your changed configuration files are kept.\n\n"
+     "Clean up removes packages nothing needs any more, such as old kernels, and deletes downloaded package files "
+     "(apt-get autoremove and clean). Here too you see beforehand what goes.\n\n"
      "Kleeblatt only points out a new Ubuntu release and never installs it."),
     ("Restart",
      "Kleeblatt tells you when an update requires a restart or a new kernel is not active yet. "

@@ -12,6 +12,7 @@ Eine Handvoll Debian- und Ubuntu-Server im Blick behalten und aktuell halten. Ei
 - **Erreichbarkeit**: zeigt, ob ein Server über LAN, WAN oder VPN erreicht wird und ob er selbst ins Internet kommt
 - **Updates**: suchen, installieren und bei Bedarf auch solche, für die Pakete entfernt werden müssen. Eine Vorschau zeigt, was dazukommt oder wegfällt
 - **Sichere Upgrades**: Bricht die Verbindung ab, läuft `apt` auf dem Server weiter
+- **Aufräumen**: entfernt nicht mehr benötigte Pakete und alte Downloads (`apt-get autoremove` und `clean`), ebenfalls mit Vorschau
 - **Neustart**: mit Rückfrage. Erkennt ausstehende Neustarts und Kernel, die installiert, aber noch nicht aktiv sind
 - **Neue Ubuntu-Version**: erscheint als Hinweis, wird nie installiert
 - **Software und Dienste**: durchsuchbare Listen der Pakete und systemd-Dienste

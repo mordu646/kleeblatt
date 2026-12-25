@@ -44,6 +44,14 @@ EN = {
         "\nBoth update buttons stay on {}. The one with package removal is only needed if something is still "
         "open after “Install updates”.",
     "Alles installiert, keine Updates offen. ": "Everything is installed, no updates open. ",
+    "Aufräumen …": "Clean up …", "Aufräumen": "Clean up", "Räumt auf …": "Cleaning up …", "„{}“ aufräumen?": "Clean up “{}”?",
+    "apt-get autoremove und clean: entfernt nicht mehr benötigte Pakete und alte Downloads":
+        "apt-get autoremove and clean: removes packages that are no longer needed and old downloads",
+    "Der laufende Kernel würde entfernt. Bitte den Server zuerst neu starten.":
+        "The running kernel would be removed. Please restart the server first.",
+    "Es gibt nichts aufzuräumen.": "There is nothing to clean up.",
+    "Nicht mehr benötigte Pakete ({}): {}": "Packages no longer needed ({}): {}",
+    "Heruntergeladene Paketdateien: {}": "Downloaded package files: {}",
     # Fenster und Aktionen
     "Demo, keine echten Server": "Demo, no real servers", "Server hinzufügen": "Add server",
     "Alle neu abfragen": "Refresh all", "Noch keine Server": "No servers yet",

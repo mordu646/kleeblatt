@@ -181,6 +181,19 @@ def vorschau(text):
     return alt, neu, weg
 
 
+def apt_cache(text):
+    """Größe der heruntergeladenen Paketdateien in Bytes, aus der Vorschau zum Aufräumen."""
+    t = re.search(r"^@@cache (\d+)$", text, re.M)
+    # Ein leerer Ordner belegt selbst ein paar KB.
+    return int(t[1]) * 1024 if t and int(t[1]) > 64 else 0
+
+
+def laufender_kernel_faellt_weg(text):
+    """apt schützt ihn normalerweise selbst. Falls nicht, soll Kleeblatt nicht mitmachen."""
+    t = re.search(r"^@@laeuft (\S+)$", text, re.M)
+    return bool(t) and any(p.startswith("linux-") and p.endswith("-" + t[1]) for p in vorschau(text)[2])
+
+
 def groesse(b, takt=""):
     for e in ("B", "KB", "MB", "GB", "TB"):
         if b < 1024 or e == "TB":

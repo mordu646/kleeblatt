@@ -17,7 +17,8 @@ from .i18n import tr  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
-TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung"}
+TITEL = {"listen": "Nach Updates suchen", "upgrade": "Updates installieren", "voll": "Updates mit Paket-Entfernung",
+         "aufraeumen": "Aufräumen"}
 
 
 class Fenster(Adw.ApplicationWindow):
@@ -243,6 +244,12 @@ class Fenster(Adw.ApplicationWindow):
                 self.melden(str(fehler))
                 return
             alt, neu, weg = auswertung.vorschau(text)
+            if name == "aufraeumen" and auswertung.laufender_kernel_faellt_weg(text):
+                self.melden(tr("Der laufende Kernel würde entfernt. Bitte den Server zuerst neu starten."))
+                return
+            if name == "aufraeumen":
+                self._aufraeumen_fragen(b, weg, auswertung.apt_cache(text))
+                return
             if not (alt or neu or weg):
                 self.melden(tr("Es gibt nichts zu installieren."))
                 return
@@ -256,10 +263,22 @@ class Fenster(Adw.ApplicationWindow):
                          lambda: self._apt_start(b, name), bool(weg))
         im_hintergrund(lambda: self.ssh.ausfuehren(b.server, skripte.VORSCHAU[name], 90), fertig)
 
+    def _aufraeumen_fragen(self, b, weg, cache):
+        if not weg and not cache:
+            self.melden(tr("Es gibt nichts aufzuräumen."))
+            return
+        teile = []
+        if weg:
+            teile.append(tr("Nicht mehr benötigte Pakete ({}): {}").format(len(weg), ", ".join(weg)))
+        if cache:
+            teile.append(tr("Heruntergeladene Paketdateien: {}").format(auswertung.groesse(cache)))
+        self._fragen(tr("„{}“ aufräumen?").format(b.server.name), "\n\n".join(teile), tr("Aufräumen"),
+                     lambda: self._apt_start(b, "aufraeumen"), bool(weg))
+
     def _apt_start(self, b, name):
         if b.vorgang:
             return
-        self._vorgang(b, {"listen": tr("Sucht Updates …")}.get(name, tr("Installiert Updates …")))
+        self._vorgang(b, {"listen": tr("Sucht Updates …"), "aufraeumen": tr("Räumt auf …")}.get(name, tr("Installiert Updates …")))
         p = Protokoll(f"{tr(TITEL[name])}: {b.server.name}")
         p.present(self)
 

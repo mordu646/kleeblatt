@@ -12,6 +12,7 @@ Keep an eye on a handful of Debian and Ubuntu servers and keep them up to date. 
 - **Reachability**: shows whether a server is reached via LAN, WAN or VPN, and whether it can reach the internet itself
 - **Updates**: check, install, and if needed also those that remove packages. A preview shows what gets added or removed
 - **Safe upgrades**: if the connection drops, `apt` keeps running on the server
+- **Clean up**: removes packages that are no longer needed and old downloads (`apt-get autoremove` and `clean`), again with a preview
 - **Restart**: with confirmation. Detects pending restarts and kernels that are installed but not active yet
 - **New Ubuntu release**: shown as a hint, never installed
 - **Software and services**: searchable lists of installed packages and systemd services

@@ -64,11 +64,16 @@ APT_BEFEHLE = {
     "listen": "apt-get -o DPkg::Lock::Timeout=60 update",
     "upgrade": _APT + "upgrade --with-new-pkgs",
     "voll": _APT + "full-upgrade",
+    "aufraeumen": _APT + "autoremove && als_root apt-get clean",
 }
 
 VORSCHAU = {
     "upgrade": "LC_ALL=C apt-get -s upgrade --with-new-pkgs\n",
     "voll": "LC_ALL=C apt-get -s full-upgrade\n",
+    # du darf den Unterordner partial nicht lesen und endet dann mit einem Fehler, das ist hier egal.
+    "aufraeumen": "LC_ALL=C apt-get -s autoremove || exit\n"
+                  "echo \"@@cache $(du -sk /var/cache/apt/archives 2>/dev/null | cut -f1)\"\n"
+                  "echo \"@@laeuft $(uname -r)\"\n",
 }
 
 

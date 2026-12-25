@@ -231,7 +231,8 @@ class ServerSeite(Adw.NavigationPage):
         for name, titel, hilfe, art in (
                 ("upgrade", tr("Updates installieren"), tr("apt-get upgrade: entfernt keine Pakete"), "suggested-action"),
                 ("voll", tr("Updates mit Paket-Entfernung"), tr("apt-get full-upgrade: entfernt Pakete, wenn ein Update das verlangt"), ""),
-                ("listen", tr("Nach Updates suchen"), tr("apt-get update: lädt die Paketlisten neu"), "")):
+                ("listen", tr("Nach Updates suchen"), tr("apt-get update: lädt die Paketlisten neu"), ""),
+                ("aufraeumen", tr("Aufräumen …"), tr("apt-get autoremove und clean: entfernt nicht mehr benötigte Pakete und alte Downloads"), "")):
             k = Gtk.Button(label=titel, tooltip_text=hilfe, css_classes=["pill", *([art] if art else [])])
             k.connect("clicked", lambda _k, name=name: self.fenster.apt(self.b, name))
             knoepfe.append(k)
@@ -292,7 +293,7 @@ class ServerSeite(Adw.NavigationPage):
         self.aus.set_sensitive(frei)
         self.neustart_knopf.set_sensitive(frei)
         for name, k in self.knoepfe.items():
-            k.set_sensitive(frei and (name == "listen" or bool(s and s.updates)))
+            k.set_sensitive(frei and (name in ("listen", "aufraeumen") or bool(s and s.updates)))
         for k, kurve in self.kurven.items():
             kurve.setzen(b.verlauf[k])
         z = self.zeilen

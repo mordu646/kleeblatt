@@ -82,6 +82,17 @@ class System(unittest.TestCase):
         self.assertEqual(a.vorschau("Inst a [1] (2 x)\nInst b (1 x)\nRemv c [1]\nConf a (2)"), (["a"], ["b"], ["c"]))
 
 
+    def test_laufender_kernel(self):
+        t = "Remv linux-image-6.8.0-151-generic [1]\n@@laeuft 6.8.0-{}-generic\n"
+        self.assertTrue(a.laufender_kernel_faellt_weg(t.format(151)))
+        self.assertFalse(a.laufender_kernel_faellt_weg(t.format(163)))
+
+    def test_apt_cache(self):
+        self.assertEqual(a.apt_cache("Remv c [1]\n@@cache 2048\n"), 2048 * 1024)
+        self.assertEqual(a.apt_cache("@@cache 8"), 0)
+        self.assertEqual(a.apt_cache("@@cache "), 0)
+
+
 class Verbindung(unittest.TestCase):
     def test_keine_ssh_optionen_einschleusen(self):
         for adresse in ("-oProxyCommand=x", "a b", "", "a;b"):

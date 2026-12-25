@@ -34,6 +34,7 @@ class Demo:
         self.zaehler = {}
         self.updates = {"Debian-VM": UPDATES[:], "Oracle 1": UPDATES[2:], "Oracle 2": [], "Oracle 3": []}
         self.neustart = {"Oracle 2"}
+        self.sauber = set()
 
     def _da(self, server):
         if server.name == "Oracle 3":
@@ -60,6 +61,8 @@ class Demo:
                     "nginx.service loaded active running A high performance web server\n"
                     "cron.service loaded active running Regular background program processing daemon\n"
                     + ("certbot.service loaded failed failed Certbot\n" if n == 1 else ""))
+        if skript == skripte.VORSCHAU["aufraeumen"]:
+            return "" if server.name in self.sauber else "Remv linux-image-6.12.48+deb13-amd64 [6.12.48-1]\nRemv libfuse2t64 [2.9.9-9]\n@@cache 184320\n"
         if skript in skripte.VORSCHAU.values():
             return "\n".join(f"Inst {u.split('/')[0]} [alt] (neu)" for u in self.updates.get(server.name, []))
         return ""
@@ -86,7 +89,10 @@ class Demo:
     def verfolgen(self, server, skript, zeile):
         self._da(server)
         zeile("Demo: Es wird nichts wirklich installiert.\n")
-        offen = [] if skript == skripte.aktion("listen") else self.updates.get(server.name, [])
+        if skript == skripte.aktion("aufraeumen"):
+            time.sleep(.8)
+            self.sauber.add(server.name)
+        offen = [] if skript in (skripte.aktion("listen"), skripte.aktion("aufraeumen")) else self.updates.get(server.name, [])
         for u in offen[:]:
             time.sleep(.4)
             zeile(f"Setting up {u.split('/')[0]} ...\n")
