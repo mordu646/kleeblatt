@@ -73,7 +73,10 @@ class Ordner:
         teil = fertig.with_name(fertig.name + ".teil")
         try:
             fertig.parent.mkdir(parents=True, exist_ok=True)
-            self._kopieren(datei, teil, lauf, tr("Speichere am Ziel …"))
+            try:
+                os.link(datei, teil)        # gleiche Platte: kein zweites Mal kopieren, das spart auch den Platz dafür
+            except OSError:
+                self._kopieren(datei, teil, lauf, tr("Speichere am Ziel …"))
             teil.replace(fertig)
         except OSError as e:
             raise Fehler(tr("Speichern am Ziel fehlgeschlagen: {}").format(e.strerror)) from None
@@ -286,8 +289,18 @@ def _abschnitt(c, art, werte):
     neu.replace(RCLONE_CONF)
 
 
+def trennen(art):
+    """Zugang von diesem Gerät löschen. Die Dateien in der Cloud bleiben."""
+    c = configparser.ConfigParser(interpolation=None)
+    c.read(RCLONE_CONF)
+    if c.has_section(art):
+        _abschnitt(c, art, None)
+
+
 def oeffnen(ziel):
     """Aus dem gemerkten Ziel ein Objekt machen, None wenn noch keins gewählt ist."""
+    if not ziel:
+        return None
     if ziel.get("art") == "ordner":
         return Ordner(ziel["pfad"])
     return Cloud(ziel["art"]) if ziel.get("art") in ("google", "onedrive") else None

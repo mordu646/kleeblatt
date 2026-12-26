@@ -35,11 +35,14 @@ class Fenster(Adw.ApplicationWindow):
         self.connect("close-request", self._schliessen)
         self.merkzettel = sicherung.Merkzettel(None) if demo else sicherung.Merkzettel()
         self.sicherer = demo_sichern if demo else sicherung.sichern
+        self._wach = 0
         self.laeufe = set()         # laufende Sicherungen und Wiederherstellungen
         if demo:
-            self.demoziel = DemoZiel()
+            self.demoziele = {"onedrive": DemoZiel("OneDrive"), "ordner": DemoZiel("/run/media/backup", False)}
+            self.merkzettel.ziel_dazu({"art": "onedrive"})
+            self.merkzettel.ziel_dazu({"art": "ordner", "pfad": "/run/media/backup"})
             self.merkzettel.ordner_setzen(SERVER[0], ["/etc/nginx", "/var/www"])
-            self.merkzettel.gesichert(SERVER[0], self.demoziel.liste()[0].zeit)
+            self.merkzettel.gesichert(SERVER[0], self.demoziele["onedrive"].liste()[0].zeit)
         else:
             im_hintergrund(sicherung.aufraeumen, lambda *_: None)
         self.nav = Adw.NavigationView()
@@ -83,19 +86,26 @@ class Fenster(Adw.ApplicationWindow):
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
 
-    def ziel(self):
-        return self.demoziel if self.ssh.demo else ziele.oeffnen(self.merkzettel.ziel)
+    def ziel_oeffnen(self, z):
+        return self.demoziele.get(z["art"]) if self.ssh.demo and z else ziele.oeffnen(z)
+
+    def ziel(self, server):
+        return self.ziel_oeffnen(self.merkzettel.ziel(server))
+
+    def wach_halten(self, an):
+        """Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft."""
+        app = self.get_application()
+        if an and not self._wach:
+            self._wach = app.inhibit(self, Gtk.ApplicationInhibitFlags.SUSPEND, tr("Eine Sicherung läuft"))
+        elif not an and self._wach:
+            app.uninhibit(self._wach)
+            self._wach = 0
 
     def sicherungen(self):
-        if self.ssh.demo:
-            self.melden(tr("In der Demo ist das Ziel fest eingestellt."))
-            return
-
         def geaendert():
             seite = self.nav.get_visible_page()
             if isinstance(seite, ServerSeite):
-                seite.sicherung.zeigen()
-                seite.sicherung.archive_laden()
+                seite.sicherung.ziele_zeigen()
         einstellungen(self, geaendert)
 
     def _schliessen(self, _f):

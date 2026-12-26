@@ -133,15 +133,17 @@ class Demo:
 
 
 class DemoZiel:
-    titel = "OneDrive"
-
-    def __init__(self):
+    def __init__(self, titel, voll=True):
+        self.titel = titel
         jetzt = time.time()
         self.archive = [Archivdatei(sicherung.archivname(SERVER[n], jetzt - t * 86400), g, jetzt - t * 86400)
-                        for n, t, g in ((0, 9.2, 412_300_000), (0, 38.1, 398_700_000), (1, 21.4, 96_100_000))]
+                        for n, t, g in ((0, 9.2, 412_300_000), (0, 38.1, 398_700_000), (1, 21.4, 96_100_000)) if voll]
 
     def liste(self):
         return sorted(self.archive, key=lambda a: a.zeit, reverse=True)
+
+    def frei(self):
+        return 3_900_000_000 if self.titel == "OneDrive" else 812_000_000_000
 
     def loeschen(self, name):
         self.archive = [a for a in self.archive if a.name != name]

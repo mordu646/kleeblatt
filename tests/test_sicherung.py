@@ -44,6 +44,26 @@ class Pfade(unittest.TestCase):
         self.assertIsNone(s.zeitpunkt("a/b.tar.gz.gpg"))
 
 
+class Ziele(unittest.TestCase):
+    def test_umzug_und_wahl(self):
+        a, b, eins, nas = Server("A", "a"), Server("B", "b"), {"art": "onedrive"}, {"art": "ordner", "pfad": "/nas"}
+        with tempfile.TemporaryDirectory() as t:
+            p = Path(t) / "s.json"
+            p.write_text('{"ziel": {"art": "onedrive"}, "ordner": {"@a:": ["/etc"]}, "hinweis": "h"}')
+            m = s.Merkzettel(p)
+            self.assertEqual((m.ziele, m.ziel(a), m.ordner(a), m.hinweis), ([eins], eins, ["/etc"], "h"))
+            m.ziel_dazu(nas)
+            m.ziel_dazu(dict(nas))
+            m.ziel_setzen(a, nas)
+            m = s.Merkzettel(p)
+            self.assertEqual((m.ziele, m.ziel(a), m.ziel(b)), ([eins, nas], nas, eins))
+            m.ziel_weg(eins, [a, b])
+            self.assertEqual((m.ziel(a), m.ziel(b)), (nas, None))       # B wechselt nicht still zum NAS
+
+    def test_neu(self):
+        self.assertIsNone(s.Merkzettel(None).ziel(Server("A", "a")))
+
+
 class Kreislauf(unittest.TestCase):
     def setUp(self):
         t = tempfile.TemporaryDirectory()
@@ -60,12 +80,12 @@ class Kreislauf(unittest.TestCase):
         (self.ort / "ziel").mkdir()
         self.server, self.ziel = Server("A", "a"), ziele.Ordner(self.ort / "ziel")
 
-    def sichern(self, ordner=("/etc/x y", "/srv")):
+    def sichern(self, ordner=("/etc/x y", "/srv"), lauf=None):
         # skript_packen geht über die Standardeingabe, dafür die Wurzel hier austauschen
         echt = s.skript_packen
         s.skript_packen = lambda o: Hier(self.ort / "alt")._um(echt(o))
         try:
-            return s.sichern(Hier(self.ort / "alt"), self.server, list(ordner), "geheim wort", self.ziel, s.Lauf(), "wie immer")
+            return s.sichern(Hier(self.ort / "alt"), self.server, list(ordner), "geheim wort", self.ziel, lauf or s.Lauf(), "wie immer")
         finally:
             s.skript_packen = echt
 
@@ -102,6 +122,17 @@ class Kreislauf(unittest.TestCase):
         datei.write_bytes(datei.read_bytes()[:-40])
         with self.assertRaises(Fehler):
             s.lesen(datei, "geheim wort", s.Lauf())
+
+    def test_platz_am_ziel(self):
+        gefragt = []
+        self.ziel.frei = lambda: 50
+        lauf = s.Lauf()
+        lauf.bestaetigen = lambda t: gefragt.append(t) or len(gefragt) > 1
+        for art in ("abbruch", "sonst"):        # erst Nein, dann Ja: dann hört es an der Grenze auf
+            with self.assertRaises(Fehler) as f:
+                self.sichern(lauf=lauf)
+            self.assertEqual(f.exception.art, art)
+        self.assertEqual(self.ziel.liste(), [])
 
     def test_fehler_hinterlassen_nichts(self):
         with self.assertRaises(Fehler):

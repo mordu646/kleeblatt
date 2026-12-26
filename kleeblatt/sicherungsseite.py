@@ -123,7 +123,7 @@ def passwort_fragen(fenster, neu, antwort, hinweis=""):
 
 # --- Einstellungen für alle Server ---
 def einstellungen(fenster, geaendert):
-    """Ziel, Passwort und Hinweis gelten für alle Server. geaendert() läuft nach jeder Änderung am Ziel."""
+    """Ziele, Passwort und Hinweis gelten für alle Server. geaendert() läuft nach jeder Änderung an den Zielen."""
     merk = fenster.merkzettel
     seite = Adw.PreferencesPage()
     d = Adw.Dialog(title=tr("Sicherungen"), content_width=520)
@@ -137,13 +137,42 @@ def einstellungen(fenster, geaendert):
         return z
 
     def neu_zeigen():
-        ziel = fenster.ziel()
-        ziel_zeile.set_subtitle(tr("{}, Unterordner Kleeblatt").format(tr(ziel.titel)) if ziel else tr("Noch kein Ziel gewählt"))
         hinweis_zeile.set_subtitle(merk.hinweis or tr("Keiner"))
 
+    def ziele_zeigen():
+        leeren(liste)
+        for z in merk.ziele:
+            ziel = fenster.ziel_oeffnen(z)
+            reihe = Adw.ActionRow(title=tr(ziel.titel), subtitle=tr("Frage den freien Platz ab …"), use_markup=False)
+            reihe.add_prefix(Gtk.Image(icon_name="folder-symbolic" if z["art"] == "ordner" else "folder-remote-symbolic"))
+            k = Gtk.Button(icon_name="user-trash-symbolic", tooltip_text=tr("Ziel entfernen"), valign=Gtk.Align.CENTER, css_classes=["flat"])
+            k.connect("clicked", lambda _k, z=z, ziel=ziel: ziel_weg(z, ziel))
+            reihe.add_suffix(k)
+            liste.append(reihe)
+            im_hintergrund(ziel.frei, lambda n, f, reihe=reihe: reihe.set_subtitle(
+                str(f) if f else tr("{} frei").format(groesse(n)) if n is not None else tr("Freier Platz unbekannt")))
+        dazu = Adw.ButtonRow(title=tr("Ziel hinzufügen …"), start_icon_name="list-add-symbolic")
+        dazu.connect("activated", lambda _z: fenster.melden(tr("In der Demo sind die Ziele fest eingestellt.")) if fenster.ssh.demo else
+                     ziel_waehlen(fenster, lambda _z: ziel_neu()))
+        liste.append(dazu)
+
     def ziel_neu():
-        neu_zeigen()
+        ziele_zeigen()
         geaendert()
+
+    def ziel_weg(z, ziel):
+        def ja():
+            merk.ziel_weg(z, [b.server for b in fenster.beobachter])
+            if z["art"] != "ordner":
+                ziele.trennen(z["art"])
+            ziel_neu()
+        if fenster.ssh.demo:
+            fenster.melden(tr("In der Demo sind die Ziele fest eingestellt."))
+        elif fenster.laeufe:
+            fenster.melden(tr("Bitte warten, bis der laufende Vorgang fertig ist."))
+        else:
+            fenster._fragen(tr("„{}“ entfernen?").format(tr(ziel.titel)), tr(
+                "Die Sicherungen dort bleiben liegen. Server, die hierhin gesichert haben, brauchen danach ein neues Ziel."), tr("Entfernen"), ja, True)
 
     def passwort_neu():
         passwort_fragen(fenster, True, lambda p: (neu_zeigen(), passwort_stand()) if p else None)
@@ -152,14 +181,17 @@ def einstellungen(fenster, geaendert):
         im_hintergrund(passwort_laden, lambda p, _f: passwort_zeile.set_subtitle(
             tr("Im Schlüsselbund dieses Geräts gespeichert") if p else tr("Nicht gespeichert, wird bei jeder Sicherung abgefragt")))
 
-    g = Adw.PreferencesGroup(description=tr("Gilt für alle Server. Welche Ordner gesichert werden, wählst du beim jeweiligen Server."))
-    ziel_zeile = zeile(g, tr("Ziel"), lambda: ziel_waehlen(fenster, ziel_neu))
+    g = Adw.PreferencesGroup(description=tr("Welches Ziel und welche Ordner ein Server benutzt, wählst du bei ihm unter „Sicherung“."),
+                             title=tr("Ziele"))
+    liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
+    g.add(liste)
     seite.add(g)
-    g = Adw.PreferencesGroup(description=tr("Ein neues Passwort gilt nur für neue Sicherungen. Für ältere brauchst du weiter das alte."))
+    g = Adw.PreferencesGroup(title=tr("Passwort"), description=tr("Gilt für alle Server. Ein neues Passwort gilt nur für neue Sicherungen. Für ältere brauchst du weiter das alte."))
     passwort_zeile = zeile(g, tr("Passwort"), passwort_neu)
     hinweis_zeile = zeile(g, tr("Passwort-Hinweis"), lambda: hinweis_aendern(fenster, neu_zeigen))
     seite.add(g)
     neu_zeigen()
+    ziele_zeigen()
     passwort_stand()
     ansicht = Adw.ToolbarView(content=seite)
     ansicht.add_top_bar(Adw.HeaderBar())
@@ -171,7 +203,7 @@ def hinweis_aendern(fenster, danach):
     seite = Adw.PreferencesPage()
     g = Adw.PreferencesGroup(description=tr(HINWEIS_ERKLAERUNG))
     feld = Adw.EntryRow(title=tr("Hinweis"), text=fenster.merkzettel.hinweis, max_length=200, activates_default=True)
-    nach = Adw.SwitchRow(title=tr("Auch zu vorhandenen Sicherungen legen"), active=bool(fenster.ziel()), sensitive=bool(fenster.ziel()),
+    nach = Adw.SwitchRow(title=tr("Auch zu vorhandenen Sicherungen legen"), active=bool(fenster.merkzettel.ziele), sensitive=bool(fenster.merkzettel.ziele),
                          subtitle=tr("Nur zu denen, die noch keinen Hinweis haben. Ausschalten, falls sie ein anderes Passwort haben."))
     g.add(feld)
     g.add(nach)
@@ -186,13 +218,21 @@ def hinweis_aendern(fenster, danach):
             return False
         fenster.merkzettel.hinweis = h
         danach()
-        ziel = fenster.ziel()
-        if h and ziel and nach.get_active():
+        alle = [] if fenster.ssh.demo else [fenster.ziel_oeffnen(z) for z in fenster.merkzettel.ziele]
+        if h and alle and nach.get_active():
             def ablegen():
-                offen = [a for a in ziel.liste() if not a.hinweis]
-                for a in offen:
-                    ziel.hinweis_schreiben(a.name, h)
-                return len(offen)
+                n, fehler = 0, None
+                for ziel in alle:       # ein abgestecktes Laufwerk soll die anderen Ziele nicht aufhalten
+                    try:
+                        for a in ziel.liste():
+                            if not a.hinweis:
+                                ziel.hinweis_schreiben(a.name, h)
+                                n += 1
+                    except Fehler as e:
+                        fehler = e
+                if fehler:
+                    raise fehler
+                return n
             im_hintergrund(ablegen, lambda n, f: fenster.melden(tr("Der Hinweis liegt nicht bei allen vorhandenen Sicherungen: {}").format(f) if f else
                                                                 tr("Hinweis gespeichert, zu {} vorhandenen Sicherungen gelegt.").format(n)))
         else:
@@ -204,6 +244,7 @@ def hinweis_aendern(fenster, danach):
 
 # --- Ziel wählen ---
 def ziel_waehlen(fenster, danach):
+    """Neues Ziel anlegen, danach(ziel)"""
     seite = Adw.PreferencesPage()
     g = Adw.PreferencesGroup(description=tr("Hochgeladen werden nur verschlüsselte Archive, in einen Ordner namens Kleeblatt."))
     seite.add(g)
@@ -211,8 +252,8 @@ def ziel_waehlen(fenster, danach):
 
     def setzen(z):
         d.close()
-        fenster.merkzettel.ziel = z
-        danach()
+        fenster.merkzettel.ziel_dazu(z)
+        danach(z)
 
     def verbinden(art, *zugang):
         d.close()
@@ -226,9 +267,9 @@ def ziel_waehlen(fenster, danach):
             if fehler:
                 fenster.melden(str(fehler))
             else:
-                fenster.merkzettel.ziel = {"art": art}
+                fenster.merkzettel.ziel_dazu({"art": art})
                 fenster.melden(tr("{} ist verbunden.").format(ziele.NAMEN[art]))
-                danach()
+                danach({"art": art})
         im_hintergrund(lambda: ziele.verbinden(art, lauf, *zugang), fertig)
 
     def ordner():
@@ -369,7 +410,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
     def __init__(self, b, fenster):
         super().__init__(hscrollbar_policy=Gtk.PolicyType.NEVER)
         self.b, self.fenster, self.merk = b, fenster, fenster.merkzettel
-        self.vorschlaege, self._lade = [], 0
+        self.vorschlaege, self._lade, self._baut = [], 0, False
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=24, margin_top=18, margin_bottom=24, margin_start=18, margin_end=18)
         self.set_child(Adw.Clamp(child=box, maximum_size=860))
 
@@ -380,6 +421,12 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         oben.append(self.knopf)
         oben.append(self.stand)
         box.append(oben)
+
+        g = Adw.PreferencesGroup()
+        self.ziel_wahl = Adw.ComboRow(title=tr("Ziel"), use_markup=False)
+        self.ziel_wahl.connect("notify::selected", self._ziel_gewaehlt)
+        g.add(self.ziel_wahl)
+        box.append(g)
 
         g = Adw.PreferencesGroup(title=tr("Ordner"), description=tr("Gesichert wird alles darin, mit Eigentümern und Rechten."))
         self.ordner_liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
@@ -398,19 +445,55 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         self.archiv_gruppe.add(self.archive)
         box.append(self.archiv_gruppe)
         self._ordner_zeigen()
+        self.ziele_zeigen(False)
         self.zeigen()
 
     # --- Anzeige ---
+    def ziele_zeigen(self, laden=True):
+        """Auswahl neu füllen. Der letzte Eintrag legt ein neues Ziel an."""
+        self._baut = True
+        self._ziele, jetzt = self.merk.ziele, self.merk.ziel(self.b.server)
+        # Lange Pfade passen nicht in die Auswahl. Der letzte Teil genügt, solange er eindeutig ist.
+        kurz = [z["pfad"].rstrip("/").rsplit("/", 1)[-1] if z["art"] == "ordner" else "" for z in self._ziele]
+        namen = [k if k and kurz.count(k) == 1 else tr(self.fenster.ziel_oeffnen(z).titel) for z, k in zip(self._ziele, kurz)]
+        self._leer = jetzt is None
+        self.ziel_wahl.set_model(Gtk.StringList.new([*([tr("Bitte wählen")] if self._leer else []), *namen, tr("Ziel hinzufügen …")]))
+        self.ziel_wahl.set_selected(0 if self._leer else self._ziele.index(jetzt))
+        self._baut = False
+        if laden:
+            self.archive_laden()
+
+    def _ziel_gewaehlt(self, zeile, _p):
+        i = zeile.get_selected() - self._leer
+        if self._baut or i < 0 or zeile.get_selected() == Gtk.INVALID_LIST_POSITION:
+            return
+        if i == len(self._ziele):
+            GLib.idle_add(lambda: (self.ziele_zeigen(False), self.ziel_neu()) and False)
+            return
+        self.merk.ziel_setzen(self.b.server, self._ziele[i])
+        GLib.idle_add(lambda: self.ziele_zeigen() and False)
+
+    def ziel_neu(self, danach=None):
+        """Ziel anlegen und gleich für diesen Server nehmen."""
+        def fertig(z):
+            self.merk.ziel_setzen(self.b.server, z)
+            self.ziele_zeigen()
+            if danach:
+                danach()
+        if self.b.ssh.demo:
+            self.fenster.melden(tr("In der Demo sind die Ziele fest eingestellt."))
+        else:
+            ziel_waehlen(self.fenster, fertig)
+
     def zeigen(self):
         frei = self.b.status == "online" and not self.b.vorgang
         self.knopf.set_sensitive(frei and bool(self.merk.ordner(self.b.server)))
         self.aus_knopf.set_sensitive(frei)
         self.archive.set_sensitive(not self.b.vorgang)
-        z, ziel = self.merk.zuletzt(self.b.server), self.fenster.ziel()
+        self.ziel_wahl.set_sensitive(not self.b.vorgang)
+        z = self.merk.zuletzt(self.b.server)
         self.stand.set_label((tr("Letzte Sicherung von diesem Gerät aus: {}.").format(_wann(z)) if z else tr("Von diesem Gerät aus noch nie gesichert."))
-                             + " " + tr("Kleeblatt sichert nur, wenn du auf den Knopf klickst.") + "\n"
-                             + (tr("Ziel: {}. Ändern kannst du es im Menü unter „Sicherungen“.").format(tr(ziel.titel)) if ziel else
-                                tr("Noch kein Ziel gewählt. Das geht im Menü unter „Sicherungen“.")))
+                             + " " + tr("Kleeblatt sichert nur, wenn du auf den Knopf klickst."))
 
     def _ordner_zeigen(self):
         leeren(self.ordner_liste)
@@ -461,7 +544,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         self.archive.append(Adw.ActionRow(title=t, subtitle=unter, use_markup=False))
 
     def archive_laden(self):
-        ziel = self.fenster.ziel()
+        ziel = self.fenster.ziel(self.b.server)
         self._lade += 1
         nummer = self._lade
         if not ziel:
@@ -501,29 +584,21 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         return z
 
     # --- Aktionen ---
-    def ziel_waehlen(self, danach=None):
-        def fertig():
-            self.zeigen()
-            self.archive_laden()
-            if danach:
-                danach()
-        if self.b.ssh.demo:
-            self.fenster.melden(tr("In der Demo ist das Ziel fest eingestellt."))
-        else:
-            ziel_waehlen(self.fenster, fertig)
-
     def _lauf(self, titel, vorgang, tun, fertig):
         """tun(lauf, fortschritt) läuft im Hintergrund, der Server ist so lange für anderes gesperrt."""
         b, f = self.b, self.fenster
         lauf = Lauf()
         dialog = Fortschritt(titel, lauf)
         lauf.melden = dialog.melden
+        lauf.bestaetigen = lambda t: _warten(lambda antwort: self._trotzdem(t, antwort))
         f._vorgang(b, vorgang)
         f.laeufe.add(lauf)
+        f.wach_halten(True)
         dialog.present(f)
 
         def ende(r, fehler):
             f.laeufe.discard(lauf)
+            f.wach_halten(bool(f.laeufe))
             b.schreibt = False
             dialog.schluss()
             f._vorgang(b, "")
@@ -535,15 +610,27 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                 fertig(r)
         im_hintergrund(lambda: tun(lauf, dialog), ende)
 
+    def _trotzdem(self, inhalt, antwort):
+        d = Adw.AlertDialog(heading=tr("Der Platz könnte nicht reichen"), body=inhalt)
+        d.add_response("nein", tr("Abbrechen"))
+        d.add_response("ja", tr("Trotzdem versuchen"))
+        d.set_default_response("nein")
+        d.set_close_response("nein")
+        d.connect("response", lambda _d, r: antwort(r == "ja"))
+        d.present(self.fenster)
+
     def _ergebnis(self, titel, inhalt):
         d = Adw.AlertDialog(heading=titel, body=inhalt)
         d.add_response("ok", tr("OK"))
         d.present(self.fenster)
 
     def sichern(self):
-        ziel = self.fenster.ziel()
+        ziel = self.fenster.ziel(self.b.server)
         if not ziel:
-            self.ziel_waehlen(self.sichern)
+            if self.merk.ziele:
+                self.fenster.melden(tr("Wähle zuerst ein Ziel."))
+            else:
+                self.ziel_neu(self.sichern)
             return
         b, ordner = self.b, self.merk.ordner(self.b.server)
         if b.vorgang or not ordner:
@@ -593,7 +680,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         if self.b.status != "online":
             self.fenster.melden(tr("Der Server ist nicht erreichbar."))
             return
-        ziel = self.fenster.ziel()
+        ziel = self.fenster.ziel(self.b.server)
         self._wiederherstellen(f"{a.server}, {_wann(a.zeit)}", lambda lauf, tun: sicherung.holen(ziel, a.name, lauf, tun),
                                lambda: ziel.hinweis_lesen(a.name) if a.hinweis else "")
 
@@ -621,7 +708,10 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                         GLib.idle_add(lambda: f.melden(f_text) and False)
                         passwort = fragen()
                 neben = SPEICHERORT + time.strftime("%Y-%m-%d_%H-%M-%S")
-                wahl = _warten(lambda antwort: self._auswahl(titel, inhalt, neben, antwort))
+                frei = b.ssh.ausfuehren(b.server, sicherung.skript_frei()).strip()
+                knapp = tr("Achtung: Auf dem Server sind nur {} frei.").format(groesse(int(frei) * 1024)) \
+                    if frei.isdecimal() and int(frei) * 1024 < inhalt.bytes else ""
+                wahl = _warten(lambda antwort: self._auswahl(titel, inhalt, neben, knapp, antwort))
                 if not wahl:
                     raise sicherung.Abbruch
                 ordner, daneben = wahl
@@ -639,7 +729,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                                b.server.name, ", ".join("/" + o for o in ordner)))
         self._lauf(tr("Wiederherstellen"), tr("Stellt wieder her …"), tun, fertig)
 
-    def _auswahl(self, titel, inhalt, neben, antwort):
+    def _auswahl(self, titel, inhalt, neben, knapp, antwort):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
         liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         schalter = {}
@@ -659,7 +749,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         box.append(wohin)
         d = Adw.AlertDialog(heading=tr("Auf „{}“ wiederherstellen?").format(self.b.server.name), extra_child=box, prefer_wide_layout=True,
                             body=tr("Sicherung: {}\n{} Dateien, entpackt {}. Das Archiv ist vollständig und unbeschädigt.").format(
-                                titel, inhalt.dateien, groesse(inhalt.bytes)))
+                                titel, inhalt.dateien, groesse(inhalt.bytes)) + (f"\n{knapp}" if knapp else ""))
         d.add_response("nein", tr("Abbrechen"))
         d.add_response("ja", tr("Wiederherstellen"))
         d.set_default_response("nein")
@@ -676,7 +766,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         d.present(self.fenster)
 
     def loeschen(self, a):
-        ziel = self.fenster.ziel()
+        ziel = self.fenster.ziel(self.b.server)
 
         def ja():
             im_hintergrund(lambda: ziel.loeschen(a.name),

@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import tarfile
 import tempfile
@@ -29,6 +30,7 @@ ALT_NACH = 7            # Tage, bis die Karte an die nächste Sicherung erinnert
 VORSCHLAEGE = ("/etc/pterodactyl", "/var/lib/pterodactyl", "/etc/letsencrypt", "/etc/nginx", "/var/www", "/srv", "/opt", "/home", "/root")
 GESPERRT = ("/", "/proc", "/sys", "/dev", "/run")
 STUECK = 1 << 20
+RESERVE = 1 << 30       # so viel bleibt auf diesem Gerät immer frei
 
 # Mit root lesen, wenn es geht. "sudo -l" reicht als Frage nicht: Es sagt auch dann ja, wenn sudo ein Passwort will.
 _WURZEL = """w=; if [ "$(id -u)" -ne 0 ] && sudo -n /usr/bin/tar --version >/dev/null 2>&1; then w="sudo -n"; fi
@@ -53,6 +55,9 @@ class Merkzettel:
             self.daten = json.loads(pfad.read_text())
         except (OSError, ValueError, AttributeError):
             self.daten = {}
+        if "ziel" in self.daten:        # bis 0.5 gab es nur eins
+            alt = self.daten.pop("ziel")
+            self.daten.setdefault("ziele", [alt] if alt else [])
 
     def _sichern(self):
         if not self.pfad:
@@ -63,12 +68,32 @@ class Merkzettel:
         neu.replace(self.pfad)
 
     @property
-    def ziel(self):
-        return self.daten.get("ziel") or {}
+    def ziele(self):
+        """[{"art": "onedrive"}, {"art": "ordner", "pfad": …}]"""
+        return list(self.daten.get("ziele", []))
 
-    @ziel.setter
-    def ziel(self, z):
-        self.daten["ziel"] = z
+    def ziel_dazu(self, z):
+        if z not in self.ziele:
+            self.daten["ziele"] = self.ziele + [z]
+            self._sichern()
+
+    def ziel_weg(self, z, server):
+        """Wer dieses Ziel benutzt hat, muss neu wählen. Kleeblatt soll nicht von selbst woandershin sichern."""
+        for s in server:
+            if self.ziel(s) == z:
+                self.daten.setdefault("ziel_von", {})[schluessel(s)] = ""
+        self.daten["ziele"] = [x for x in self.ziele if x != z]
+        self._sichern()
+
+    def ziel(self, server):
+        """Gewähltes Ziel des Servers, ohne eigene Wahl das erste, sonst None"""
+        wahl = self.daten.get("ziel_von", {}).get(schluessel(server))
+        if wahl is None:
+            return next(iter(self.ziele), None)
+        return next((z for z in self.ziele if z == wahl), None)
+
+    def ziel_setzen(self, server, z):
+        self.daten.setdefault("ziel_von", {})[schluessel(server)] = z
         self._sichern()
 
     @property
@@ -150,6 +175,10 @@ rc=$( {{ {{ $w /usr/bin/tar --create --file=- --sparse --directory=/ -- {_namen(
 """
 
 
+def skript_frei():
+    return "LC_ALL=C df -Pk / | awk 'NR == 2 { print $4 }'\n"
+
+
 def befehl_auspacken(ordner, neben="", nicht=()):
     """Als Argument für ssh, weil über die Standardeingabe das Archiv kommt.
 
@@ -184,6 +213,7 @@ class Lauf:
     """Ein laufender Vorgang: meldet Fortschritt und lässt sich abbrechen."""
     def __init__(self, melden=lambda text, anteil: None):
         self.melden, self.stopp, self._prozesse, self._sperre = melden, threading.Event(), [], threading.Lock()
+        self.bestaetigen = lambda text: True        # Rückfrage an den Benutzer, wartet auf die Antwort
 
     def starten(self, *a, **k):
         with self._sperre:
@@ -309,7 +339,6 @@ def _zwischenlager():
 
 def aufraeumen():
     """Reste löschen, falls Kleeblatt beim letzten Mal mitten in einer Sicherung beendet wurde."""
-    import shutil
     for rest in ZWISCHENLAGER.glob("lauf-*"):
         if time.time() - rest.stat().st_mtime > 86400:
             shutil.rmtree(rest, ignore_errors=True)
@@ -333,10 +362,29 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
     if not rc or int(rc[1]) > 1:
         raise _tar_fehler(text)
     summe = re.search(r": (\d+) \(", text)
-    ungepackt = groesse(int(summe[1])) if summe else "?"
+    roh, ungepackt = int(summe[1]) if summe else 0, groesse(int(summe[1])) if summe else "?"
     lauf.pruefen()
 
     with _zwischenlager() as ort:
+        lauf.melden(tr("Frage den freien Platz ab …"), None)
+        frei, hier = ziel.frei(), shutil.disk_usage(ort).free - RESERVE
+        # Wie weit sich die Dateien packen lassen, zeigt sich erst dabei. Darum hier nur fragen und unten bei der Grenze aufhören.
+        knapp = []
+        if frei is not None and frei < roh:
+            knapp.append(tr("Am Ziel ({}) sind nur {} frei.").format(tr(ziel.titel), groesse(frei)))
+        if hier < roh:
+            knapp.append(tr("Auf diesem Gerät sind nur {} für den Zwischenspeicher frei.").format(groesse(max(0, hier))))
+        if knapp and not lauf.bestaetigen(tr("Die Ordner sind ungepackt {} groß.").format(ungepackt) + " " + " ".join(knapp) + "\n\n" + tr(
+                "Gepackt werden sie kleiner, oft aber nicht viel. Reicht der Platz nicht, bricht Kleeblatt ab und lädt nichts hoch.")):
+            raise Abbruch
+        lauf.pruefen()
+
+        def fortschritt(n):
+            if frei is not None and n > frei:
+                raise Fehler(tr("Am Ziel ist nicht genug Platz: mehr als {} nötig, {} frei.").format(groesse(n), groesse(frei)))
+            if n > hier:
+                raise Fehler(tr("Auf diesem Gerät ist nicht genug Platz für den Zwischenspeicher."))
+            lauf.melden(tr("Packe und verschlüssele: {} (ungepackt {})").format(groesse(n), ungepackt), None)
         datei = Path(ort) / "archiv"
         with open(datei, "wb") as aus, tempfile.TemporaryFile() as f_ssh, tempfile.TemporaryFile() as f_gpg:
             g = _gpg(lauf, passwort, "--symmetric", "--cipher-algo", "AES256", "--s2k-digest-algo", "SHA512", "--s2k-count", "65011712",
@@ -346,20 +394,25 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
             try:
                 s.stdin.write(skript_packen(ordner).encode())
                 s.stdin.close()
-                _pumpen(s.stdout, g.stdin, lauf,
-                        lambda n: lauf.melden(tr("Packe und verschlüssele: {} (ungepackt {})").format(groesse(n), ungepackt), None))
+                _pumpen(s.stdout, g.stdin, lauf, fortschritt)
                 g.stdin.close()
-            except OSError as e:
+            except (OSError, Fehler) as e:
                 pumpfehler = e
             finally:
                 if pumpfehler or lauf.stopp.is_set():
                     s.kill()
                     g.kill()
-                s.stdout.close()
+                for ende in (g.stdin, s.stdin, s.stdout):
+                    try:
+                        ende.close()
+                    except OSError:     # der Prozess dahinter ist schon weg
+                        pass
                 rc_s, rc_g = s.wait(), g.wait()
             lauf.pruefen()
             f_ssh.seek(0), f_gpg.seek(0)
             meldung, von_gpg = f_ssh.read().decode(errors="replace"), f_gpg.read().decode(errors="replace").strip()
+        if isinstance(pumpfehler, Fehler):
+            raise pumpfehler
         if rc_g or pumpfehler:
             raise Fehler(tr("Verschlüsseln fehlgeschlagen: {}").format(von_gpg.splitlines()[-1] if von_gpg else pumpfehler or rc_g))
         if rc_s or "sudo:" in meldung:
@@ -371,7 +424,6 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
         if inhalt.verweise:
             raise Fehler(tr("Das ist nur ein Verweis auf einen anderen Ort, bitte den echten Ordner wählen: {}").format(", ".join(inhalt.verweise)))
         n = datei.stat().st_size
-        lauf.melden(tr("Frage den freien Platz ab …"), None)
         frei = ziel.frei()
         if frei is not None and frei < n:
             raise Fehler(tr("Am Ziel ist nicht genug Platz: {} nötig, {} frei.").format(groesse(n), groesse(frei)))

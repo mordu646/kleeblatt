@@ -19,7 +19,7 @@ Eine Handvoll Debian- und Ubuntu-Server im Blick behalten und aktuell halten. Ei
 - **Verlauf**: Kurven für CPU, RAM, Netz und Speicher über 10 Minuten bis 30 Tage, aufgezeichnet auf deinem Gerät, solange Kleeblatt läuft
 - **Zertifikate**: zeigt, wie lange die TLS-Zertifikate der Server noch gelten, und warnt drei Wochen vor dem Ablauf
 - **Benachrichtigungen**: wenn ein Server verschwindet, ein Dienst ausfällt, der Speicher fast voll ist oder ein Zertifikat abläuft (solange Kleeblatt läuft, abschaltbar)
-- **Sicherung**: packt ausgewählte Ordner, verschlüsselt sie mit deinem Passwort und lädt sie zu OneDrive, Google Drive oder in einen Ordner auf deinem Gerät
+- **Sicherung**: packt ausgewählte Ordner, verschlüsselt sie mit deinem Passwort und lädt sie zu OneDrive, Google Drive oder in einen Ordner auf deinem Gerät. Mehrere Ziele möglich, je Server wählbar
 - **Wiederherstellung**: spielt einzelne Ordner zurück, auch auf einen frisch aufgesetzten Server
 - **Mehrere Geräte**: Serverliste exportieren und importieren, ganz ohne Schlüssel
 - Helle und dunkle Darstellung, deutsche und englische Oberfläche, eingebaute Anleitung (F1)
@@ -83,6 +83,7 @@ Für Sicherungen von Systemordnern hängst du an diese Zeile noch `, /usr/bin/ta
 - **Ohne Kleeblatt öffnen:** `gpg -d DATEI.tar.gz.gpg | tar -xz`
 - **Passwort:** Ohne es sind die Archive wertlos. Bewahre es außerhalb dieses Geräts auf. Ein freiwilliger Hinweis liegt unverschlüsselt neben jedem Archiv.
 - **Google Drive:** braucht eine [eigene Client-ID](https://rclone.org/drive/#making-your-own-client-id), weil Google den gemeinsamen Zugang von rclone abschaltet. OneDrive geht direkt.
+- **Große Ordner:** Dein Gerät braucht vorübergehend so viel freien Platz wie das Archiv. Reicht der Platz hier oder am Ziel vielleicht nicht, fragt Kleeblatt vorher.
 - **Umfang:** nur die gewählten Ordner, kein ganzes System. Gesichert wird auf Knopfdruck, nicht nach Zeitplan.
 - **Spielserver und Datenbanken** am besten vorher anhalten, sonst kann eine Datei mitten in einer Änderung gesichert werden.
 

@@ -19,7 +19,7 @@ Keep an eye on a handful of Debian and Ubuntu servers and keep them up to date. 
 - **History**: charts for CPU, RAM, network and storage from 10 minutes to 30 days, recorded on your device while Kleeblatt is running
 - **Certificates**: shows how long the servers' TLS certificates are still valid and warns three weeks before they expire
 - **Notifications**: when a server disappears, a service fails, storage is almost full or a certificate is expiring (while Kleeblatt is running, can be turned off)
-- **Backup**: packs selected folders, encrypts them with your password and uploads them to OneDrive, Google Drive or a folder on your device
+- **Backup**: packs selected folders, encrypts them with your password and uploads them to OneDrive, Google Drive or a folder on your device. Several destinations possible, selectable per server
 - **Restore**: brings back individual folders, also to a freshly installed server
 - **Several devices**: export and import the server list, without any keys
 - Light and dark mode, German and English UI, built-in guide (F1)
@@ -83,6 +83,7 @@ To back up system folders, append `, /usr/bin/tar` to that line.
 - **Open without Kleeblatt:** `gpg -d FILE.tar.gz.gpg | tar -xz`
 - **Password:** the archives are worthless without it. Keep it somewhere other than this device. An optional hint is stored unencrypted next to every archive.
 - **Google Drive:** needs [your own client ID](https://rclone.org/drive/#making-your-own-client-id), because Google is ending rclone's shared access. OneDrive works directly.
+- **Large folders:** your device temporarily needs as much free space as the archive takes. If space may run out here or at the destination, Kleeblatt asks first.
 - **Scope:** only the selected folders, not a whole system. Backups run when you click the button, not on a schedule.
 - **Game servers and databases:** best stopped first, otherwise a file may be saved in the middle of a change.
 

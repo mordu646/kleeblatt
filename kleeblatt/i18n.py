@@ -69,15 +69,26 @@ EN = {
     "Dienst auf {} fehlgeschlagen": "Service failed on {}", "Speicher auf {} fast voll": "Storage on {} almost full",
     "{} % belegt": "{} % used", "Zertifikat auf {}": "Certificate on {}",
     # Sicherung
-    "Sicherungen": "Backups", "Sicherungen …": "Backups …", "{}, Unterordner Kleeblatt": "{}, subfolder Kleeblatt", "Keiner": "None",
-    "Gilt für alle Server. Welche Ordner gesichert werden, wählst du beim jeweiligen Server.":
-        "Applies to all servers. You choose which folders to back up on each server's page.",
-    "Ein neues Passwort gilt nur für neue Sicherungen. Für ältere brauchst du weiter das alte.":
-        "A new password only applies to new backups. Older ones still need the old one.",
+    "Sicherungen": "Backups", "Sicherungen …": "Backups …", "Keiner": "None",
+    "Ziele": "Destinations", "Ziel hinzufügen …": "Add destination …", "Ziel entfernen": "Remove destination", "Bitte wählen": "Please choose",
+    "Welches Ziel und welche Ordner ein Server benutzt, wählst du bei ihm unter „Sicherung“.":
+        "You choose the destination and folders of each server on its page under “Backup”.",
+    "{} frei": "{} free", "Freier Platz unbekannt": "Free space unknown",
+    "Die Sicherungen dort bleiben liegen. Server, die hierhin gesichert haben, brauchen danach ein neues Ziel.":
+        "The backups there stay. Servers that were backed up to it will need a new destination.",
+    "Eine Sicherung läuft": "A backup is running", "Der Platz könnte nicht reichen": "There may not be enough space",
+    "Trotzdem versuchen": "Try anyway", "Die Ordner sind ungepackt {} groß.": "The folders take up {} unpacked.",
+    "Am Ziel ({}) sind nur {} frei.": "The destination ({}) only has {} free.",
+    "Auf diesem Gerät sind nur {} für den Zwischenspeicher frei.": "This device only has {} free for the temporary copy.",
+    "Gepackt werden sie kleiner, oft aber nicht viel. Reicht der Platz nicht, bricht Kleeblatt ab und lädt nichts hoch.":
+        "Packing makes them smaller, but often not by much. If the space runs out, Kleeblatt stops and uploads nothing.",
+    "Am Ziel ist nicht genug Platz: mehr als {} nötig, {} frei.": "Not enough space at the destination: more than {} needed, {} free.",
+    "Auf diesem Gerät ist nicht genug Platz für den Zwischenspeicher.": "This device does not have enough space for the temporary copy.",
+    "Achtung: Auf dem Server sind nur {} frei.": "Warning: the server only has {} free.",
+    "Gilt für alle Server. Ein neues Passwort gilt nur für neue Sicherungen. Für ältere brauchst du weiter das alte.":
+        "Applies to all servers. A new password only applies to new backups. Older ones still need the old one.",
     "Im Schlüsselbund dieses Geräts gespeichert": "Saved in this device's keyring",
     "Nicht gespeichert, wird bei jeder Sicherung abgefragt": "Not saved, asked for at every backup",
-    "Ziel: {}. Ändern kannst du es im Menü unter „Sicherungen“.": "Destination: {}. You can change it in the menu under “Backups”.",
-    "Noch kein Ziel gewählt. Das geht im Menü unter „Sicherungen“.": "No destination chosen yet. You can do that in the menu under “Backups”.",
     "Passwort-Hinweis": "Password hint", "Hinweis": "Hint", "Hinweis (freiwillig)": "Hint (optional)", "Dein Hinweis": "Your hint",
     "Hilft dir später, dich zu erinnern. Er liegt unverschlüsselt bei den Sicherungen, jeder mit Zugang zum Ziel kann ihn lesen.":
         "Helps you remember later. It is stored unencrypted next to the backups, anyone with access to the destination can read it.",
@@ -99,7 +110,7 @@ EN = {
     "Letzte Sicherung von diesem Gerät aus: {}.": "Last backup from this device: {}.",
     "Von diesem Gerät aus noch nie gesichert.": "Never backed up from this device.",
     "Kleeblatt sichert nur, wenn du auf den Knopf klickst.": "Kleeblatt only backs up when you click the button.",
-    "Noch kein Ziel gewählt": "No destination chosen yet",
+    
     "Nicht mehr sichern": "Stop backing up", "Ordner hinzufügen, zum Beispiel /etc/nginx": "Add a folder, for example /etc/nginx",
     "Wähle zuerst ein Ziel.": "Choose a destination first.", "Lade …": "Loading …",
     "Noch keine Sicherung von diesem Server": "No backup of this server yet", "Von anderen Servern ({})": "From other servers ({})",
@@ -108,7 +119,7 @@ EN = {
     "{}, {}. Sie landet im Papierkorb des Ziels und belegt dort Platz, bis er geleert wird.":
         "{}, {}. It goes to the destination's trash and takes up space there until that is emptied.",
     "Löschen": "Delete", "Sicherung gelöscht.": "Backup deleted.",
-    "In der Demo ist das Ziel fest eingestellt.": "The destination is fixed in the demo.",
+    "In der Demo sind die Ziele fest eingestellt.": "The destinations are fixed in the demo.",
     "In der Demo gibt es nichts wiederherzustellen.": "There is nothing to restore in the demo.",
     "Unerwarteter Fehler: {}": "Unexpected error: {}", "Hat nicht geklappt": "That did not work", "OK": "OK",
     "„{}“ sichern": "Back up “{}”", "Sichert …": "Backing up …", "Stellt wieder her …": "Restoring …", "Sicherung fertig": "Backup finished",
