@@ -8,6 +8,8 @@ from .auswertung import dauer, groesse
 from .bausteine import Messbalken, Verlauf, leeren, marke, text
 from .i18n import tr, zahl
 from .menue import servermenue
+from .sicherung import ALT_NACH
+from .sicherungsseite import Sicherungsseite
 from .waechter import im_hintergrund
 
 STATUS = {"verbinde": "Verbinde …", "online": "Online", "offline": "Nicht erreichbar", "fehler": "Problem"}
@@ -39,6 +41,9 @@ def marken(b):
             m.append((tr("Zertifikat abgelaufen") if z.warnung == "abgelaufen" else tr("Zertifikat läuft ab"),
                       "schlecht" if z.warnung == "abgelaufen" else "warnung"))
             break
+    tage = b.sicherung_alter()
+    if tage is not None and tage >= ALT_NACH:
+        m.append((tr("Sicherung {} Tage alt").format(tage), "warnung"))
     if s.internet == -1:
         m.append((tr("Kein Ping ins Internet"), "warnung"))
     return m or [(tr("Alles aktuell"), "")]
@@ -191,6 +196,8 @@ class ServerSeite(Adw.NavigationPage):
             ("", tr("Alle")), ("selbst", tr("Selbst installiert")), ("dazu", tr("Dazu nötig")), ("system", tr("Vom System")))), Suchliste(tr("Dienst suchen"))
         self.reiter.add_titled_with_icon(self.software, "software", tr("Software"), "view-list-symbolic")
         self.reiter.add_titled_with_icon(self.dienste, "dienste", tr("Dienste"), "emblem-system-symbolic")
+        self.sicherung = Sicherungsseite(b, fenster)
+        self.reiter.add_titled_with_icon(self.sicherung, "sicherung", tr("Sicherung"), "drive-harddisk-symbolic")
         self.reiter.connect("notify::visible-child-name", lambda *_: self._listen_laden())
 
         kopf = Adw.HeaderBar(title_widget=Adw.ViewSwitcher(stack=self.reiter, policy=Adw.ViewSwitcherPolicy.WIDE))
@@ -312,6 +319,10 @@ class ServerSeite(Adw.NavigationPage):
 
     def _listen_laden(self):
         name = self.reiter.get_visible_child_name()
+        if name == "sicherung" and name not in self._geladen:
+            self._geladen.add(name)
+            self.sicherung.laden()
+            return
         if name not in ("software", "dienste") or name in self._geladen:
             return
         self._geladen.add(name)
@@ -345,6 +356,7 @@ class ServerSeite(Adw.NavigationPage):
         for name, k in self.knoepfe.items():
             k.set_sensitive(frei and (name in ("listen", "aufraeumen") or bool(s and s.updates)))
         self._kurven_zeigen()
+        self.sicherung.zeigen()
         z = self.zeilen
         if m:
             leeren(self.platten)

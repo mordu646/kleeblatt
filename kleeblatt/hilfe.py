@@ -46,11 +46,25 @@ DE = [
      "• Vom System: war von Anfang an da oder gehört zu den Grundpaketen\n\n"
      "apt speichert das nicht genau so, Kleeblatt schließt es aus mehreren Hinweisen. Einzelne Pakete können falsch einsortiert sein, "
      "vor allem auf Servern, die älter als ein Jahr sind."),
+    ("Sicherung und Wiederherstellung",
+     "Unter „Sicherung“ wählst du Ordner und ein Ziel: einen Ordner auf diesem Gerät, OneDrive oder Google Drive. "
+     "Kleeblatt packt die Ordner auf dem Server, verschlüsselt sie auf diesem Gerät (AES-256), prüft das Archiv und lädt es hoch. "
+     "Der Server bekommt keine Zugangsdaten zur Cloud.\n\n"
+     "Dafür muss auf diesem Gerät kurz so viel Platz frei sein, wie das Archiv groß ist. Für die Cloud brauchst du außerdem rclone.\n\n"
+     "Spielserver und Datenbanken am besten vorher anhalten, sonst kann eine Datei mitten in einer Änderung gesichert werden."),
+    ("Wenn ein Server verloren ist",
+     "1. Neuen Server aufsetzen und in Kleeblatt eintragen\n"
+     "2. Die Programme installieren, die die Ordner benutzen, und ihre Dienste stoppen\n"
+     "3. Unter „Sicherung“ das Archiv wählen, auch unter „Von anderen Servern“, und an den ursprünglichen Ort wiederherstellen\n"
+     "4. Dienste starten\n\n"
+     "Gesichert sind nur die Ordner, keine Programme und kein ganzes System.\n\n"
+     "Ohne Kleeblatt geht es auch, die Archive sind normale Linux-Dateien:\n\ngpg -d DATEI.tar.gz.gpg | tar -xz"),
     ("Rechte auf den Servern",
      "Anzeigen geht mit einem normalen Benutzer. Updates und Neustart brauchen root oder sudo ohne Passwort. "
      "Dafür auf dem Server ausführen:\n\nsudo visudo -f /etc/sudoers.d/kleeblatt\n\n"
      f"und diese Zeile eintragen, BENUTZER ersetzen:\n\n{REGEL}\n\n"
-     "Wer apt-get als root starten darf, kann damit praktisch alles auf dem Server. "
+     "Für Sicherungen von Systemordnern hängst du an diese Zeile noch an:\n\n, /usr/bin/tar\n\n"
+     "Wer apt-get oder tar als root starten darf, kann damit praktisch alles auf dem Server. "
      "Pass auf den SSH-Schlüssel also gut auf."),
     ("Mehrere Geräte",
      "Im Menü kannst du die Serverliste exportieren und auf einem anderen Gerät importieren. "
@@ -64,6 +78,8 @@ DE = [
     ("Dateien und Pfade",
      "~/.config/kleeblatt/server.json – Serverliste\n"
      "~/.config/kleeblatt/einstellungen.json – Sprache und Darstellung\n"
+     "~/.config/kleeblatt/sicherung.json – Ordner und Ziel der Sicherungen\n"
+     "~/.config/kleeblatt/rclone.conf – Zugang zum Cloud-Speicher, geheim halten\n"
      "~/.local/state/kleeblatt/verlauf.db – Verlauf der Messwerte, höchstens 90 Tage\n"
      "~/.ssh/ – deine Schlüssel, Kleeblatt überlässt sie ganz dem ssh-Programm"),
 ]
@@ -111,11 +127,25 @@ EN = [
      "• From the system: there from the start or part of the base packages\n\n"
      "apt does not store it quite like this, Kleeblatt infers it from several hints. Single packages can be sorted wrongly, "
      "especially on servers older than a year."),
+    ("Backup and restore",
+     "Under “Backup” you choose folders and a destination: a folder on this device, OneDrive or Google Drive. "
+     "Kleeblatt packs the folders on the server, encrypts them on this device (AES-256), verifies the archive and uploads it. "
+     "The server never gets your cloud credentials.\n\n"
+     "This device briefly needs as much free space as the archive takes. The cloud also needs rclone.\n\n"
+     "Best stop game servers and databases first, otherwise a file may be saved in the middle of a change."),
+    ("If a server is lost",
+     "1. Set up a new server and add it to Kleeblatt\n"
+     "2. Install the programs that use the folders and stop their services\n"
+     "3. Under “Backup” pick the archive, also under “From other servers”, and restore it to the original location\n"
+     "4. Start the services\n\n"
+     "Only the folders are backed up, not programs or a whole system.\n\n"
+     "It also works without Kleeblatt, the archives are ordinary Linux files:\n\ngpg -d FILE.tar.gz.gpg | tar -xz"),
     ("Permissions on the servers",
      "Viewing works with a normal user. Updates and restarts need root or sudo without a password. "
      "To set that up, run this on the server:\n\nsudo visudo -f /etc/sudoers.d/kleeblatt\n\n"
      f"and add this line, replacing USER:\n\n{REGEL.replace('BENUTZER', 'USER')}\n\n"
-     "Anyone who may run apt-get as root can do practically anything on the server. "
+     "To back up system folders, append this to that line:\n\n, /usr/bin/tar\n\n"
+     "Anyone who may run apt-get or tar as root can do practically anything on the server. "
      "So take good care of the SSH key."),
     ("Several devices",
      "The menu lets you export the server list and import it on another device. "
@@ -129,6 +159,8 @@ EN = [
     ("Files and paths",
      "~/.config/kleeblatt/server.json – server list\n"
      "~/.config/kleeblatt/einstellungen.json – language and appearance\n"
+     "~/.config/kleeblatt/sicherung.json – backup folders and destination\n"
+     "~/.config/kleeblatt/rclone.conf – cloud storage access, keep it secret\n"
      "~/.local/state/kleeblatt/verlauf.db – history of readings, 90 days at most\n"
      "~/.ssh/ – your keys, Kleeblatt leaves them entirely to the ssh program"),
 ]

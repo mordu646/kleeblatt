@@ -19,6 +19,8 @@ Keep an eye on a handful of Debian and Ubuntu servers and keep them up to date. 
 - **History**: charts for CPU, RAM, network and storage from 10 minutes to 30 days, recorded on your device while Kleeblatt is running
 - **Certificates**: shows how long the servers' TLS certificates are still valid and warns three weeks before they expire
 - **Notifications**: when a server disappears, a service fails, storage is almost full or a certificate is expiring (while Kleeblatt is running, can be turned off)
+- **Backup**: packs selected folders, encrypts them with your password and uploads them to OneDrive, Google Drive or a folder on your device
+- **Restore**: brings back individual folders, also to a freshly installed server
 - **Several devices**: export and import the server list, without any keys
 - Light and dark mode, German and English UI, built-in guide (F1)
 
@@ -31,8 +33,8 @@ Tested on Fedora 45 with servers running Ubuntu 24.04. Debian should work the sa
 | ![Overview](docs/screenshots/overview.png) | ![Server](docs/screenshots/server.png) |
 | **Updates** | **Software** |
 | ![Updates](docs/screenshots/updates.png) | ![Software](docs/screenshots/software.png) |
-| **30-day history** | |
-| ![History](docs/screenshots/history.png) | |
+| **30-day history** | **Backup** |
+| ![History](docs/screenshots/history.png) | ![Backup](docs/screenshots/backup.png) |
 | **Guide** | **About** |
 | ![Guide](docs/screenshots/guide.png) | ![About](docs/screenshots/about.png) |
 
@@ -42,6 +44,7 @@ The screenshots show the demo with made-up servers.
 
 - Linux with GTK 4 and Libadwaita 1.8 or newer
 - `python3-gobject`, `python3-cairo` and the OpenSSH client
+- `gnupg2` for backups, plus `rclone` for the cloud
 - Servers with Debian or Ubuntu that you can reach with an SSH key
 
 ## Installation
@@ -72,10 +75,22 @@ Viewing works with a normal user. Updates and restarts need `root` or `sudo` wit
 USER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/systemctl reboot
 ```
 
+To back up system folders, append `, /usr/bin/tar` to that line.
+
+## Backup
+
+- **Format:** `.tar.gz.gpg`, AES-256. Encryption happens on your device, the server never gets your cloud credentials. Every archive is read and verified in full before the upload.
+- **Open without Kleeblatt:** `gpg -d FILE.tar.gz.gpg | tar -xz`
+- **Password:** the archives are worthless without it. Keep it somewhere other than this device.
+- **Google Drive:** needs [your own client ID](https://rclone.org/drive/#making-your-own-client-id), because Google is ending rclone's shared access. OneDrive works directly.
+- **Scope:** only the selected folders, not a whole system. Backups run when you click the button, not on a schedule.
+- **Game servers and databases:** best stopped first, otherwise a file may be saved in the middle of a change.
+
 ## Security
 
 - Kleeblatt runs the normal `ssh` program. Keys, agent and `~/.ssh/config` work as in the terminal, the app never reads your keys.
-- Anyone who may run `apt-get` as root can do practically anything on the server. With the line above, your SSH key is as valuable as root access.
+- Cloud access is stored in `~/.config/kleeblatt/rclone.conf`, readable only by you. The archive password is kept in the GNOME keyring at most.
+- Anyone who may run `apt-get` or `tar` as root can do practically anything on the server. With the line above, your SSH key is as valuable as root access.
 - After a rejected key the app does not try again by itself, so `fail2ban` does not lock you out.
 - Every command that runs on the servers is in [`kleeblatt/skripte.py`](kleeblatt/skripte.py).
 
@@ -99,6 +114,7 @@ USER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/systemctl reboot
 | `herkunft.py` | packages from the system or installed by you |
 | `app.py`, `ansichten.py`, `bausteine.py`, `dialoge.py`, `menue.py` | user interface |
 | `i18n.py`, `hilfe.py` | translation and guide |
+| `sicherung.py`, `ziele.py`, `sicherungsseite.py` | packing and restoring, destinations, their user interface |
 | `demo.py` | made-up servers |
 
 To add a new reading: print a section `@@name` in `skripte.py`, parse it in `auswertung.py`, show it in `ansichten.py`. Tests: `python3 -m unittest discover -s tests`

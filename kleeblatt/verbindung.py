@@ -116,17 +116,17 @@ def deuten(fehlertext):
 class SSH:
     demo = False
 
-    def _befehl(self, server):
+    def befehl(self, server, kommando="sh -s"):
         STEUERUNG.mkdir(mode=0o700, parents=True, exist_ok=True)
         # Eine Verbindung bleibt offen und wird wiederverwendet, sonst meldet sich die App alle paar Sekunden neu an.
         return ["ssh", "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=6",
                 "-o", "ServerAliveInterval=5", "-o", "ServerAliveCountMax=3",
                 "-o", "ControlMaster=auto", "-o", f"ControlPath={STEUERUNG}/%C", "-o", "ControlPersist=60",
-                *server.ziel(), "sh -s"]
+                *server.ziel(), kommando]
 
     def ausfuehren(self, server, skript, zeit=40):
         try:
-            p = subprocess.run(self._befehl(server), input=skript, capture_output=True, text=True,
+            p = subprocess.run(self.befehl(server), input=skript, capture_output=True, text=True,
                                errors="replace", timeout=zeit)
         except subprocess.TimeoutExpired:
             raise Fehler(tr("Der Server antwortet nicht rechtzeitig."), "offline") from None
@@ -144,7 +144,7 @@ class SSH:
 
     def verfolgen(self, server, skript, zeile):
         """Ruft zeile(text) für jede Ausgabezeile auf und liefert den Rückgabewert des Vorgangs."""
-        p = subprocess.Popen(self._befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+        p = subprocess.Popen(self.befehl(server), stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                              stderr=subprocess.STDOUT, text=True, errors="replace")
         gestartet, ende, letzte = False, None, []
         with p:

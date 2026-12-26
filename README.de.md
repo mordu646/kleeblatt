@@ -19,6 +19,8 @@ Eine Handvoll Debian- und Ubuntu-Server im Blick behalten und aktuell halten. Ei
 - **Verlauf**: Kurven für CPU, RAM, Netz und Speicher über 10 Minuten bis 30 Tage, aufgezeichnet auf deinem Gerät, solange Kleeblatt läuft
 - **Zertifikate**: zeigt, wie lange die TLS-Zertifikate der Server noch gelten, und warnt drei Wochen vor dem Ablauf
 - **Benachrichtigungen**: wenn ein Server verschwindet, ein Dienst ausfällt, der Speicher fast voll ist oder ein Zertifikat abläuft (solange Kleeblatt läuft, abschaltbar)
+- **Sicherung**: packt ausgewählte Ordner, verschlüsselt sie mit deinem Passwort und lädt sie zu OneDrive, Google Drive oder in einen Ordner auf deinem Gerät
+- **Wiederherstellung**: spielt einzelne Ordner zurück, auch auf einen frisch aufgesetzten Server
 - **Mehrere Geräte**: Serverliste exportieren und importieren, ganz ohne Schlüssel
 - Helle und dunkle Darstellung, deutsche und englische Oberfläche, eingebaute Anleitung (F1)
 
@@ -31,8 +33,8 @@ Getestet auf Fedora 45 mit Servern unter Ubuntu 24.04. Debian sollte genauso fun
 | ![Übersicht](docs/screenshots/de/overview.png) | ![Server](docs/screenshots/de/server.png) |
 | **Updates** | **Software** |
 | ![Updates](docs/screenshots/de/updates.png) | ![Software](docs/screenshots/de/software.png) |
-| **Verlauf über 30 Tage** | |
-| ![Verlauf](docs/screenshots/de/history.png) | |
+| **Verlauf über 30 Tage** | **Sicherung** |
+| ![Verlauf](docs/screenshots/de/history.png) | ![Sicherung](docs/screenshots/de/backup.png) |
 | **Anleitung** | **Über** |
 | ![Anleitung](docs/screenshots/de/guide.png) | ![Über](docs/screenshots/de/about.png) |
 
@@ -42,6 +44,7 @@ Die Bilder zeigen die Demo mit erfundenen Servern.
 
 - Linux mit GTK 4 und Libadwaita ab 1.8
 - `python3-gobject`, `python3-cairo` und der OpenSSH-Client
+- Für Sicherungen `gnupg2`, für die Cloud zusätzlich `rclone`
 - Server mit Debian oder Ubuntu, die du per SSH-Schlüssel erreichst
 
 ## Installation
@@ -72,10 +75,22 @@ Anzeigen geht mit einem normalen Benutzer. Updates und Neustart brauchen `root` 
 BENUTZER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/systemctl reboot
 ```
 
+Für Sicherungen von Systemordnern hängst du an diese Zeile noch `, /usr/bin/tar` an.
+
+## Sicherung
+
+- **Format:** `.tar.gz.gpg`, AES-256. Verschlüsselt wird auf deinem Gerät, der Server bekommt keine Zugangsdaten zur Cloud. Jedes Archiv wird vor dem Hochladen einmal vollständig gelesen und geprüft.
+- **Ohne Kleeblatt öffnen:** `gpg -d DATEI.tar.gz.gpg | tar -xz`
+- **Passwort:** Ohne es sind die Archive wertlos. Bewahre es außerhalb dieses Geräts auf.
+- **Google Drive:** braucht eine [eigene Client-ID](https://rclone.org/drive/#making-your-own-client-id), weil Google den gemeinsamen Zugang von rclone abschaltet. OneDrive geht direkt.
+- **Umfang:** nur die gewählten Ordner, kein ganzes System. Gesichert wird auf Knopfdruck, nicht nach Zeitplan.
+- **Spielserver und Datenbanken** am besten vorher anhalten, sonst kann eine Datei mitten in einer Änderung gesichert werden.
+
 ## Sicherheit
 
 - Kleeblatt ruft das normale `ssh` auf. Schlüssel, Agent und `~/.ssh/config` gelten wie im Terminal, die App liest deine Schlüssel nie.
-- Wer `apt-get` als root starten darf, kann damit praktisch alles auf dem Server. Mit der Zeile oben ist dein SSH-Schlüssel so wertvoll wie ein root-Zugang.
+- Der Cloud-Zugang liegt in `~/.config/kleeblatt/rclone.conf`, nur für dich lesbar. Das Passwort der Archive liegt höchstens im GNOME-Schlüsselbund.
+- Wer `apt-get` oder `tar` als root starten darf, kann damit praktisch alles auf dem Server. Mit der Zeile oben ist dein SSH-Schlüssel so wertvoll wie ein root-Zugang.
 - Nach einem abgelehnten Schlüssel versucht es die App nicht von selbst weiter, damit `fail2ban` dich nicht sperrt.
 - Alle Befehle, die auf den Servern laufen, stehen in [`kleeblatt/skripte.py`](kleeblatt/skripte.py).
 
@@ -99,6 +114,7 @@ BENUTZER ALL=(root) NOPASSWD:SETENV: /usr/bin/apt-get, /usr/bin/systemctl reboot
 | `herkunft.py` | Pakete vom System oder selbst installiert |
 | `app.py`, `ansichten.py`, `bausteine.py`, `dialoge.py`, `menue.py` | Oberfläche |
 | `i18n.py`, `hilfe.py` | Übersetzung und Anleitung |
+| `sicherung.py`, `ziele.py`, `sicherungsseite.py` | Packen und Zurückspielen, Speicherziele, Oberfläche dazu |
 | `demo.py` | erfundene Server |
 
 Einen neuen Messwert ergänzen: Abschnitt `@@name` in `skripte.py` ausgeben, in `auswertung.py` lesen, in `ansichten.py` anzeigen. Tests: `python3 -m unittest discover -s tests`

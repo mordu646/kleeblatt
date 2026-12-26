@@ -68,6 +68,108 @@ EN = {
     "Vielleicht liegt es am Netz dieses Geräts.": "It may be this device's network.",
     "Dienst auf {} fehlgeschlagen": "Service failed on {}", "Speicher auf {} fast voll": "Storage on {} almost full",
     "{} % belegt": "{} % used", "Zertifikat auf {}": "Certificate on {}",
+    # Sicherung
+    "Sicherung": "Backup", "Sicherung {} Tage alt": "Backup {} days old", "Jetzt sichern": "Back up now", "Ziel": "Destination",
+    "Ändern …": "Change …", "Ordner": "Folders", "Gesichert wird alles darin, mit Eigentümern und Rechten.":
+        "Everything inside is backed up, including owners and permissions.",
+    "Vorhandene Sicherungen": "Existing backups", "Aus Datei …": "From file …",
+    "Ein heruntergeladenes Archiv auf diesem Server wiederherstellen": "Restore a downloaded archive to this server",
+    "Letzte Sicherung von diesem Gerät aus: {}.": "Last backup from this device: {}.",
+    "Von diesem Gerät aus noch nie gesichert.": "Never backed up from this device.",
+    "Kleeblatt sichert nur, wenn du auf den Knopf klickst.": "Kleeblatt only backs up when you click the button.",
+    "Noch kein Ziel gewählt": "No destination chosen yet", "Unterordner Kleeblatt": "Subfolder Kleeblatt",
+    "Ordner auf diesem Gerät, OneDrive oder Google Drive": "Folder on this device, OneDrive or Google Drive",
+    "Nicht mehr sichern": "Stop backing up", "Ordner hinzufügen, zum Beispiel /etc/nginx": "Add a folder, for example /etc/nginx",
+    "Wähle zuerst ein Ziel.": "Choose a destination first.", "Lade …": "Loading …",
+    "Noch keine Sicherung von diesem Server": "No backup of this server yet", "Von anderen Servern ({})": "From other servers ({})",
+    "Zum Umziehen oder nach einer Neuinstallation unter anderem Namen": "For moving, or after a reinstall under another name",
+    "Wiederherstellen …": "Restore …", "Wiederherstellen": "Restore", "Sicherung löschen": "Delete backup", "Sicherung löschen?": "Delete backup?",
+    "{}, {}. Sie landet im Papierkorb des Ziels und belegt dort Platz, bis er geleert wird.":
+        "{}, {}. It goes to the destination's trash and takes up space there until that is emptied.",
+    "Löschen": "Delete", "Sicherung gelöscht.": "Backup deleted.",
+    "In der Demo ist das Ziel fest eingestellt.": "The destination is fixed in the demo.",
+    "In der Demo gibt es nichts wiederherzustellen.": "There is nothing to restore in the demo.",
+    "Unerwarteter Fehler: {}": "Unexpected error: {}", "Hat nicht geklappt": "That did not work", "OK": "OK",
+    "„{}“ sichern": "Back up “{}”", "Sichert …": "Backing up …", "Stellt wieder her …": "Restoring …", "Sicherung fertig": "Backup finished",
+    "{} Dateien ({}) sind als {} verschlüsselt gespeichert. Das Archiv wurde vorher vollständig geprüft.":
+        "{} files ({}) are stored as {}, encrypted. The archive was fully verified first.",
+    "Einige Dateien haben sich während der Sicherung geändert und können darin einen Zwischenstand haben. "
+    "Für einen sauberen Stand die betroffenen Dienste oder Spielserver vorher anhalten.":
+        "Some files changed during the backup and may be in an intermediate state. "
+        "For a clean state, stop the affected services or game servers first.",
+    "Wiederhergestellt": "Restored", "Alles liegt auf „{}“ unter {}.": "Everything is on “{}” in {}.",
+    "Auf „{}“ zurückgespielt: {}. Starte die Dienste neu, die diese Ordner benutzen.":
+        "Restored to “{}”: {}. Restart the services that use these folders.",
+    "In einen neuen Ordner": "Into a new folder", "An den ursprünglichen Ort": "To the original location",
+    "Überschreibt gleichnamige Dateien. Dateien, die nur auf dem Server liegen, bleiben. Dienste, die diese Ordner benutzen, vorher stoppen.":
+        "Overwrites files of the same name. Files that only exist on the server stay. Stop services that use these folders first.",
+    "Auf „{}“ wiederherstellen?": "Restore to “{}”?",
+    "Sicherung: {}\n{} Dateien, entpackt {}. Das Archiv ist vollständig und unbeschädigt.":
+        "Backup: {}\n{} files, {} unpacked. The archive is complete and undamaged.",
+    "Beginne …": "Starting …", "Kleeblatt: Passwort der Sicherungen": "Kleeblatt: backup password",
+    "Damit wird jede Sicherung verschlüsselt. Ohne dieses Passwort kommt niemand mehr an die Daten, auch du nicht. "
+    "Bewahr es an einem Ort auf, den du auch ohne diesen Computer erreichst.":
+        "Every backup is encrypted with it. Without this password nobody can get at the data, not even you. "
+        "Keep it somewhere you can reach without this computer.",
+    "Mit welchem Passwort wurde dieses Archiv verschlüsselt?": "Which password was this archive encrypted with?",
+    "Passwort": "Password", "Passwort wiederholen": "Repeat password", "Passwort für Sicherungen": "Backup password", "Weiter": "Continue",
+    "Im Schlüsselbund dieses Geräts merken": "Remember in this device's keyring",
+    "Bitte mindestens {} Zeichen verwenden.": "Please use at least {} characters.",
+    "Die beiden Eingaben sind verschieden.": "The two entries differ.",
+    "Das Passwort ließ sich nicht im Schlüsselbund speichern.": "The password could not be saved in the keyring.",
+    "Wohin sichern?": "Where to back up?", "Hochgeladen werden nur verschlüsselte Archive, in einen Ordner namens Kleeblatt.":
+        "Only encrypted archives are uploaded, into a folder called Kleeblatt.",
+    "{} verbinden": "Connect {}", "{} ist verbunden.": "{} is connected.", "Neu verbinden": "Reconnect", "Verbinden": "Connect",
+    "Dieser Ort ist nicht als Ordner eingebunden.": "This location is not mounted as a folder.",
+    "Zum Beispiel eine externe Platte oder eine eingebundene Netzwerkfreigabe": "For example an external disk or a mounted network share",
+    "Anmeldung im Browser": "Sign in with the browser",
+    "Braucht einmalig einen eigenen, kostenlosen Zugang bei Google (etwa 10 Minuten)": "Needs your own free Google access once (about 10 minutes)",
+    "Für die Cloud fehlt rclone": "The cloud needs rclone",
+    "Das Programm überträgt die Archive. Installiere es einmal im Terminal und öffne diesen Dialog danach neu:":
+        "This program transfers the archives. Install it once in a terminal, then reopen this dialog:",
+    "Unter Debian und Ubuntu: {}": "On Debian and Ubuntu: {}", "Kopieren": "Copy", "Kopiert.": "Copied.",
+    "Eigener Zugang": "Your own access",
+    "Google verlangt inzwischen, dass jeder einen eigenen Zugang anlegt. Die Anleitung von rclone führt Schritt für Schritt durch. "
+    "Wichtig: die App dort am Ende veröffentlichen (Publish App), sonst läuft die Anmeldung nach 7 Tagen ab.":
+        "Google now requires everyone to create their own access. The rclone guide walks you through it step by step. "
+        "Important: publish the app at the end (Publish App), otherwise the sign-in expires after 7 days.",
+    "Anleitung öffnen": "Open guide", "Kleeblatt bekommt damit nur Zugriff auf Dateien, die es selbst hochgeladen hat.":
+        "Kleeblatt only gets access to files it uploaded itself.",
+    "Client-ID": "Client ID", "Client-Schlüssel (Client Secret)": "Client secret", "Google Drive verbinden": "Connect Google Drive",
+    "Bitte beide Werte eintragen. Die Client-ID endet auf .apps.googleusercontent.com.":
+        "Please enter both values. The client ID ends in .apps.googleusercontent.com.",
+    "Ordner auf diesem Gerät": "Folder on this device", "Google Drive": "Google Drive", "OneDrive": "OneDrive",
+    "Abgebrochen.": "Cancelled.", "Bitte einen vollständigen Pfad eingeben, zum Beispiel /etc/nginx.": "Please enter a full path, for example /etc/nginx.",
+    "{} lässt sich nicht sinnvoll sichern. Bitte einzelne Ordner wählen.": "{} cannot be backed up sensibly. Please choose individual folders.",
+    "{} ist schon in {} enthalten.": "{} is already included in {}.",
+    "Dem Benutzer fehlt das Recht, diese Ordner zu lesen oder zu schreiben. In der sudo-Regel auf dem Server muss auch "
+    "/usr/bin/tar stehen, siehe Anleitung (F1) unter „Rechte auf den Servern“.":
+        "The user is not allowed to read or write these folders. The sudo rule on the server must also contain "
+        "/usr/bin/tar, see the guide (F1) under “Permissions on the servers”.",
+    "Ordner nicht gefunden: {}": "Folder not found: {}", "tar meldet: {}": "tar reports: {}", "Die Verbindung ist abgerissen.": "The connection was lost.",
+    "Auf diesem Gerät fehlt das Programm {}.": "The program {} is missing on this device.", "Prüfe das Archiv …": "Verifying the archive …",
+    "Das Passwort passt nicht zu diesem Archiv.": "The password does not match this archive.",
+    "Das Archiv ist beschädigt oder unvollständig.": "The archive is damaged or incomplete.",
+    "Es ist noch kein Ordner ausgewählt.": "No folder selected yet.", "Prüfe die Ordner …": "Checking the folders …",
+    "Packe und verschlüssele: {} (ungepackt {})": "Packing and encrypting: {} ({} unpacked)", "Verschlüsseln fehlgeschlagen: {}": "Encryption failed: {}",
+    "Im Archiv fehlen: {}": "Missing from the archive: {}",
+    "Das ist nur ein Verweis auf einen anderen Ort, bitte den echten Ordner wählen: {}":
+        "This is only a link to another location, please choose the real folder: {}",
+    "Frage den freien Platz ab …": "Checking free space …", "Am Ziel ist nicht genug Platz: {} nötig, {} frei.":
+        "Not enough space at the destination: {} needed, {} free.",
+    "Schreibe auf den Server …": "Writing to the server …",
+    "Die Wiederherstellung ist unvollständig. Du kannst sie einfach noch einmal starten.": "The restore is incomplete. You can simply start it again.",
+    "Der Zielordner ist nicht da: {}": "The destination folder is not there: {}", "Speichere am Ziel …": "Saving to the destination …",
+    "Speichern am Ziel fehlgeschlagen: {}": "Saving to the destination failed: {}", "Hole das Archiv …": "Fetching the archive …",
+    "Das Archiv lässt sich nicht holen: {}": "Could not fetch the archive: {}", "Löschen fehlgeschlagen: {}": "Deleting failed: {}",
+    "Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte unter „Ziel“ neu verbinden.":
+        "The cloud storage sign-in is no longer valid. Please reconnect under “Destination”.",
+    "Der Cloud-Speicher ist voll.": "The cloud storage is full.",
+    "Der Cloud-Speicher ist nicht erreichbar. Besteht eine Internetverbindung?": "The cloud storage is unreachable. Is there an internet connection?",
+    "rclone meldet: {}": "rclone reports: {}", "Der Cloud-Speicher antwortet nicht rechtzeitig.": "The cloud storage did not answer in time.",
+    "Lade hoch zu {} …": "Uploading to {} …", "Bitte im Browser anmelden und zustimmen …": "Please sign in and agree in the browser …",
+    "Prüfe den Zugang …": "Checking access …",
+    "Gerade wird auf einen Server geschrieben. Bitte warten, bis das fertig ist.": "A server is being written to. Please wait until that is done.",
     # Fenster und Aktionen
     "Demo, keine echten Server": "Demo, no real servers", "Server hinzufügen": "Add server",
     "Alle neu abfragen": "Refresh all", "Noch keine Server": "No servers yet",

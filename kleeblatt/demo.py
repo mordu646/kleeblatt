@@ -3,9 +3,10 @@ import math
 import random
 import time
 
-from . import skripte
+from . import sicherung, skripte
 from .i18n import tr
 from .verbindung import Fehler, Server
+from .ziele import Archivdatei
 
 SERVER = [
     Server("Debian-VM", "192.0.2.10"),
@@ -80,6 +81,8 @@ class Demo:
                     + ("certbot.service loaded failed failed Certbot\n" if n == 1 else ""))
         if skript == skripte.VORSCHAU["aufraeumen"]:
             return "" if server.name in self.sauber else "Remv linux-image-6.12.48+deb13-amd64 [6.12.48-1]\nRemv libfuse2t64 [2.9.9-9]\n@@cache 184320\n"
+        if skript == sicherung.skript_vorschlaege():
+            return "/etc/letsencrypt\n/etc/nginx\n/var/www\n/srv\n/home\n"
         if skript in skripte.VORSCHAU.values():
             return "\n".join(f"Inst {u.split('/')[0]} [alt] (neu)" for u in self.updates.get(server.name, []))
         return ""
@@ -127,3 +130,30 @@ class Demo:
 
     def terminal(self, server):
         raise Fehler(tr("In der Demo gibt es kein Terminal."))
+
+
+class DemoZiel:
+    titel = "OneDrive"
+
+    def __init__(self):
+        jetzt = time.time()
+        self.archive = [Archivdatei(sicherung.archivname(SERVER[n], jetzt - t * 86400), g, jetzt - t * 86400)
+                        for n, t, g in ((0, 9.2, 412_300_000), (0, 38.1, 398_700_000), (1, 21.4, 96_100_000))]
+
+    def liste(self):
+        return sorted(self.archive, key=lambda a: a.zeit, reverse=True)
+
+    def loeschen(self, name):
+        self.archive = [a for a in self.archive if a.name != name]
+
+
+def demo_sichern(ssh, server, ordner, passwort, ziel, lauf):
+    for schritt in (tr("Packe und verschlüssele: {} (ungepackt {})").format("208 MB", "893 MB"), tr("Prüfe das Archiv …"),
+                    tr("Lade hoch zu {} …").format(ziel.titel)):
+        for i in range(10):
+            lauf.pruefen()
+            lauf.melden(schritt, i / 10)
+            time.sleep(.12)
+    a = Archivdatei(sicherung.archivname(server), 415_800_000, time.time())
+    ziel.archive.append(a)
+    return sicherung.Ergebnis(a.name, a.groesse, sicherung.Inhalt([o.lstrip("/") for o in ordner], {}, 3184, 936_000_000), False)

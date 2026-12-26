@@ -8,11 +8,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk  # noqa: E402
 
-from . import APP_ID, __version__, auswertung, i18n, menue, skripte, verbindung  # noqa: E402
+from . import APP_ID, __version__, auswertung, i18n, menue, sicherung, skripte, verbindung, ziele  # noqa: E402
 from .ansichten import Karte, ServerSeite  # noqa: E402
 from .bausteine import CSS, leeren  # noqa: E402
 from .archiv import Archiv, DemoArchiv  # noqa: E402
-from .demo import SERVER, Demo  # noqa: E402
+from .demo import SERVER, Demo, DemoZiel, demo_sichern  # noqa: E402
 from .dialoge import Protokoll, ServerDialog  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .melder import Melder  # noqa: E402
@@ -31,7 +31,16 @@ class Fenster(Adw.ApplicationWindow):
         self.archiv = DemoArchiv() if demo else Archiv()
         self.melder = Melder(self._benachrichtigen, app.withdraw_notification, Gio.NetworkMonitor.get_default().get_network_available)
         self.connect("destroy", lambda _f: self.archiv.sichern())
-        self.connect("close-request", lambda _f: self.archiv.sichern())
+        self.connect("close-request", self._schliessen)
+        self.merkzettel = sicherung.Merkzettel(None) if demo else sicherung.Merkzettel()
+        self.sicherer = demo_sichern if demo else sicherung.sichern
+        self.laeufe = set()         # laufende Sicherungen und Wiederherstellungen
+        if demo:
+            self.demoziel = DemoZiel()
+            self.merkzettel.ordner_setzen(SERVER[0], ["/etc/nginx", "/var/www"])
+            self.merkzettel.gesichert(SERVER[0], self.demoziel.liste()[0].zeit)
+        else:
+            im_hintergrund(sicherung.aufraeumen, lambda *_: None)
         self.nav = Adw.NavigationView()
         self.hinweise = Adw.ToastOverlay(child=self.nav)
         self.set_content(self.hinweise)
@@ -68,9 +77,22 @@ class Fenster(Adw.ApplicationWindow):
 
     def _beobachten(self, server):
         b = Beobachter(server, self.ssh, self.archiv)
+        b.sicherung_alter = lambda: self.merkzettel.tage_her(server)
         # Erst melden, wenn das Fenster steht: beobachter wird im Aufbau noch gefüllt.
         b.connect("neu", lambda b: self.melder.pruefen(b, self.beobachter) if b in getattr(self, "beobachter", ()) else None)
         return b
+
+    def ziel(self):
+        return self.demoziel if self.ssh.demo else ziele.oeffnen(self.merkzettel.ziel)
+
+    def _schliessen(self, _f):
+        self.archiv.sichern()
+        if any(b.schreibt for b in self.beobachter):
+            self.melden(tr("Gerade wird auf einen Server geschrieben. Bitte warten, bis das fertig ist."))
+            return True
+        for lauf in self.laeufe:
+            lauf.abbrechen()
+        return False
 
     def _benachrichtigen(self, kennung, titel, inhalt):
         if self.ssh.demo or not i18n.melden():
@@ -226,6 +248,10 @@ class Fenster(Adw.ApplicationWindow):
         ServerDialog(b.server if b else None, sichern).present(self)
 
     def entfernen(self, b):
+        if b.vorgang:
+            self.melden(tr("Bitte warten, bis der laufende Vorgang fertig ist."))
+            return
+
         def ja():
             b.beenden()
             self.melder.vergessen(b)

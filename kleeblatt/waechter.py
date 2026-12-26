@@ -22,6 +22,8 @@ class Beobachter(GObject.Object):
     def __init__(self, server, ssh, archiv):
         super().__init__()
         self.server, self.ssh, self.archiv = server, ssh, archiv
+        self.schreibt = False                   # eine Wiederherstellung schreibt gerade auf den Server
+        self.sicherung_alter = lambda: None     # Tage seit der letzten Sicherung
         self.status = "verbinde"     # verbinde, online, offline, fehler
         self.meldung = ""
         self.fehlerart = ""
