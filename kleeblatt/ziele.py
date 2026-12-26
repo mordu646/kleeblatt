@@ -1,5 +1,6 @@
 """Wohin die Sicherungen gehen: ein Ordner auf diesem Gerät, Google Drive oder OneDrive (beide über rclone)."""
 import configparser
+import errno
 import json
 import os
 import re
@@ -65,7 +66,11 @@ class Ordner:
                 n += len(stueck)
                 lauf.melden(text, n / gesamt)
             z.flush()
-            os.fsync(z.fileno())
+            try:
+                os.fsync(z.fileno())
+            except OSError as e:        # über Dateien eingebundene Freigaben kennen das nicht
+                if e.errno not in (errno.EINVAL, errno.ENOTSUP, errno.ENOSYS):
+                    raise
 
     def hochladen(self, datei, name, lauf):
         self._da()
