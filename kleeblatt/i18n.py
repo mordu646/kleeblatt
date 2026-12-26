@@ -169,6 +169,11 @@ EN = {
     "rclone meldet: {}": "rclone reports: {}", "Der Cloud-Speicher antwortet nicht rechtzeitig.": "The cloud storage did not answer in time.",
     "Lade hoch zu {} …": "Uploading to {} …", "Bitte im Browser anmelden und zustimmen …": "Please sign in and agree in the browser …",
     "Prüfe den Zugang …": "Checking access …",
+    "Die Anmeldung hat geklappt, aber Microsoft gibt das OneDrive nicht frei ({}). Öffne einmal onedrive.com mit diesem "
+    "Konto und verbinde dann neu.":
+        "Sign-in worked, but Microsoft does not grant access to the OneDrive ({}). Open onedrive.com once with this "
+        "account, then reconnect.",
+    "Die Anmeldung hat geklappt, aber die Abfrage des OneDrive nicht: {}": "Sign-in worked, but querying the OneDrive did not: {}",
     "Gerade wird auf einen Server geschrieben. Bitte warten, bis das fertig ist.": "A server is being written to. Please wait until that is done.",
     # Fenster und Aktionen
     "Demo, keine echten Server": "Demo, no real servers", "Server hinzufügen": "Add server",

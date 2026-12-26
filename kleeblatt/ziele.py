@@ -5,6 +5,8 @@ import os
 import re
 import shutil
 import subprocess
+import urllib.error
+import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +16,7 @@ from .sicherung import ENDUNG, STUECK, zeitpunkt
 from .verbindung import Fehler
 
 WURZEL = "Kleeblatt"
+EIGENES_LAUFWERK = "https://graph.microsoft.com/v1.0/me/drive"
 NAMEN = {"ordner": "Ordner auf diesem Gerät", "google": "Google Drive", "onedrive": "OneDrive"}
 
 
@@ -178,6 +181,32 @@ def verbunden(art):
     return c.has_option(art, "token")
 
 
+def _onedrive_laufwerk():
+    """Laufwerk des angemeldeten Kontos eintragen.
+
+    rclone fragt dafür /me/drives ab und bietet alles an, was dort steht, auch interne Laufwerke von Microsoft, die sich nicht öffnen
+    lassen. Ohne Terminal probiert es das endlos. /me/drive liefert genau das eigene.
+    """
+    c = configparser.ConfigParser(interpolation=None)
+    c.read(RCLONE_CONF)
+    zugang = json.loads(c["onedrive"]["token"])["access_token"]
+    try:
+        with urllib.request.urlopen(urllib.request.Request(EIGENES_LAUFWERK, headers={"Authorization": f"Bearer {zugang}"}), timeout=30) as a:
+            d = json.load(a)
+        werte = {**c["onedrive"], "drive_id": d["id"], "drive_type": d["driveType"]}
+    except urllib.error.HTTPError as e:
+        try:
+            grund = json.load(e)["error"]
+            grund = f"{grund.get('code', '')}: {grund.get('message', '')}"
+        except (ValueError, KeyError, TypeError, AttributeError):
+            grund = f"HTTP {e.code}"
+        raise Fehler(tr("Die Anmeldung hat geklappt, aber Microsoft gibt das OneDrive nicht frei ({}). Öffne einmal onedrive.com mit diesem "
+                        "Konto und verbinde dann neu.").format(grund)) from None
+    except (OSError, ValueError, KeyError) as e:
+        raise Fehler(tr("Die Anmeldung hat geklappt, aber die Abfrage des OneDrive nicht: {}").format(e)) from None
+    _abschnitt(c, "onedrive", werte)
+
+
 def verbinden(art, lauf, client_id="", client_secret=""):
     """Öffnet die Anmeldung im Browser und wartet auf das Ergebnis. Der Zugang steht danach in RCLONE_CONF, nur für diesen Benutzer lesbar."""
     werte = {"type": "drive", "client_id": client_id, "client_secret": client_secret, "scope": "drive.file"} if art == "google" else \
@@ -188,9 +217,10 @@ def verbinden(art, lauf, client_id="", client_secret=""):
     _abschnitt(c, art, werte)
     ok = False
     try:
-        # Ohne --non-interactive nimmt rclone überall die Vorgabe: Browser auf diesem Gerät, eigenes Laufwerk.
+        # --non-interactive: rclone meldet sich an und hört bei der ersten offenen Frage auf. Ohne das beantwortet es Fragen
+        # selbst mit der Vorgabe und wiederholt sie nach einem Fehler ohne Ende.
         try:
-            p = lauf.starten(_rclone("config", "update", art, "config_is_local=true", "config_refresh_token=true"),
+            p = lauf.starten(_rclone("config", "update", art, "config_is_local=true", "config_refresh_token=true", "--non-interactive"),
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True, errors="replace")
         except FileNotFoundError:
             raise Fehler(tr("Auf diesem Gerät fehlt das Programm {}.").format("rclone"), "rclone") from None
@@ -200,6 +230,9 @@ def verbinden(art, lauf, client_id="", client_secret=""):
         if p.returncode or not verbunden(art):
             raise _rclone_fehler(fehler)
         lauf.melden(tr("Prüfe den Zugang …"), None)
+        if art == "onedrive":
+            _onedrive_laufwerk()
+        lauf.pruefen()
         Cloud(art).liste()
         ok = True
     finally:
