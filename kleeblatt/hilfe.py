@@ -50,7 +50,7 @@ DE = [
      "Im Menü unter „Sicherungen“ legst du Ziele an: Ordner auf diesem Gerät, OneDrive oder Google Drive. Beim Server wählst du unter „Sicherung“ eins davon und die Ordner. "
      "Kleeblatt packt die Ordner auf dem Server, verschlüsselt sie auf diesem Gerät (AES-256), prüft das Archiv und lädt es hoch. "
      "Der Server bekommt keine Zugangsdaten zur Cloud.\n\n"
-     "Dafür muss auf diesem Gerät kurz so viel Platz frei sein, wie das Archiv groß ist. Reicht er hier oder am Ziel vielleicht nicht, fragt Kleeblatt vorher. Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft. Zuklappen solltest du es trotzdem nicht. Für die Cloud brauchst du außerdem rclone.\n\n"
+     "Dafür muss auf diesem Gerät kurz so viel Platz frei sein, wie das Archiv groß ist. Reicht er hier oder am Ziel vielleicht nicht, fragt Kleeblatt vorher. Sicherungen laufen im Hintergrund, den Fortschritt siehst du unten im Fenster. Der betroffene Server ist so lange für Updates und Neustart gesperrt, die anderen kannst du weiter bedienen. Kleeblatt muss dabei offen bleiben. Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft. Zuklappen solltest du es trotzdem nicht. Für die Cloud brauchst du außerdem rclone.\n\n"
      "Der Passwort-Hinweis liegt unverschlüsselt neben jedem Archiv, damit du ihn auch ohne dieses Gerät findest.\n\n"
      "Spielserver und Datenbanken am besten vorher anhalten, sonst kann eine Datei mitten in einer Änderung gesichert werden."),
     ("Wenn ein Server verloren ist",
@@ -132,7 +132,7 @@ EN = [
      "In the menu under “Backups” you add destinations: folders on this device, OneDrive or Google Drive. On the server's page under “Backup” you pick one of them and the folders. "
      "Kleeblatt packs the folders on the server, encrypts them on this device (AES-256), verifies the archive and uploads it. "
      "The server never gets your cloud credentials.\n\n"
-     "This device briefly needs as much free space as the archive takes. If space may run out here or at the destination, Kleeblatt asks first. While a backup is running, the device does not go to sleep on its own. Still, do not close the lid. The cloud also needs rclone.\n\n"
+     "This device briefly needs as much free space as the archive takes. If space may run out here or at the destination, Kleeblatt asks first. Backups run in the background, with progress shown at the bottom of the window. Updates and restarts are locked for that server meanwhile, the others stay usable. Kleeblatt has to stay open. While a backup is running, the device does not go to sleep on its own. Still, do not close the lid. The cloud also needs rclone.\n\n"
      "The password hint is stored unencrypted next to every archive, so you can find it without this device.\n\n"
      "Best stop game servers and databases first, otherwise a file may be saved in the middle of a change."),
     ("If a server is lost",

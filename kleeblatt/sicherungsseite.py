@@ -257,6 +257,9 @@ def ziel_waehlen(fenster, danach):
 
     def verbinden(art, *zugang):
         d.close()
+        if fenster.laeufe:      # die Zugangsdaten könnten gerade für eine Übertragung benutzt und erneuert werden
+            fenster.melden(tr("Bitte warten, bis der laufende Vorgang fertig ist."))
+            return
         lauf = Lauf()
         f = Fortschritt(tr("{} verbinden").format(ziele.NAMEN[art]), lauf)
         lauf.melden = f.melden
@@ -389,20 +392,120 @@ class Fortschritt(Adw.Dialog):
             return False
         GLib.idle_add(setzen)
 
-    def festhalten(self):
-        """Ab hier wird auf dem Server geschrieben, ein Abbruch ließe halbe Ordner zurück."""
-        GLib.idle_add(lambda: self.knopf.set_visible(False) and False)
-
     def schluss(self):
         self.offen = False
         self.force_close()
 
 
-def _warten(frage):
-    """Aus einem Hintergrund-Thread heraus im Fenster fragen: frage(antwort) läuft im Hauptthread."""
-    q = queue.Queue()
-    GLib.idle_add(lambda: frage(q.put) and False)
-    return q.get()
+class Leiste(Gtk.Box):
+    """Ein laufender Vorgang unten im Fenster. Bleibt nach dem Ende mit dem Ergebnis stehen, bis man sie schließt."""
+    def __init__(self, fenster, server, titel, lauf):
+        super().__init__(orientation=Gtk.Orientation.VERTICAL, spacing=6, css_classes=["leiste"])
+        self.fenster, self.server, self.titel, self.lauf = fenster, server, titel, lauf
+        self.offen, self.anteil, self._frage, self._stellen, self._beruehrt = True, None, None, None, time.monotonic()
+        oben = Gtk.Box(spacing=12)
+        texte = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=2, hexpand=True, valign=Gtk.Align.CENTER)
+        self.zeile, self.prozent = text(tr("Beginne …"), "caption", "dim-label"), text("", "numeric")
+        texte.append(text(titel, "heading"))
+        texte.append(self.zeile)
+        self.antworten = Gtk.Button(label=tr("Antworten …"), valign=Gtk.Align.CENTER, visible=False, css_classes=["suggested-action"])
+        self.antworten.connect("clicked", lambda _k: self._stellen_jetzt())
+        self.knopf = Gtk.Button(label=tr("Abbrechen"), valign=Gtk.Align.CENTER)
+        self.knopf.connect("clicked", lambda _k: self.abbrechen())
+        for w in (texte, self.prozent, self.antworten, self.knopf):
+            oben.append(w)
+        self.oben, self.balken = oben, Gtk.ProgressBar()
+        self.balken.update_property([Gtk.AccessibleProperty.LABEL], [titel])
+        self.append(oben)
+        self.append(self.balken)
+        lauf.melden = self.melden
+        GLib.timeout_add(120, self._pulsieren)
+
+    def _pulsieren(self):
+        if self.offen and self.anteil is None and not self._stellen:
+            self.balken.pulse()
+        return self.offen
+
+    def abbrechen(self):
+        self.knopf.set_sensitive(False)
+        self.lauf.abbrechen()
+        self._stellen = None
+        self.antworten.set_visible(False)
+        if self._frage:
+            self._frage.put(None)
+
+    def melden(self, t, anteil):
+        """Darf aus jedem Thread kommen."""
+        t = f"{self.lauf.schritt}: {t}" if self.lauf.schritt else t
+
+        def setzen():
+            if self.offen:
+                self.anteil = anteil
+                self.zeile.set_label(t)
+                self.zeile.set_tooltip_text(t)
+                self.prozent.set_label("" if anteil is None else f"{int(anteil * 100)} %")
+                if anteil is not None:
+                    self.balken.set_fraction(anteil)
+            return False
+        GLib.idle_add(setzen)
+
+    def festhalten(self):
+        """Ab hier wird auf dem Server geschrieben, ein Abbruch ließe halbe Ordner zurück."""
+        GLib.idle_add(lambda: self.knopf.set_visible(False) and False)
+
+    def fragen(self, stellen):
+        """Aus dem Hintergrund-Thread: stellen(antwort) läuft im Hauptthread. None, wenn abgebrochen wurde.
+
+        Kommt die Frage erst nach einer Weile, macht der Benutzer längst etwas anderes. Dann wartet sie in der Leiste.
+        """
+        q = self._frage = queue.Queue()
+
+        def zeigen():
+            if self.lauf.stopp.is_set():
+                q.put(None)
+                return
+            self._stellen = lambda: stellen(q.put)
+            if time.monotonic() - self._beruehrt < 20 and not self.fenster.get_visible_dialog():
+                self._stellen_jetzt()
+                return
+            self.zeile.set_label(tr("Wartet auf deine Antwort"))
+            self.prozent.set_label("")
+            self.antworten.set_visible(True)
+            self.fenster.bescheid(self.server, self.titel, tr("Wartet auf deine Antwort"))
+        GLib.idle_add(lambda: zeigen() and False)
+        antwort = q.get()
+        self._beruehrt = time.monotonic()
+        return antwort
+
+    def _stellen_jetzt(self):
+        self.antworten.set_visible(False)
+        stellen, self._stellen = self._stellen, None
+        if stellen:
+            stellen()
+
+    def ergebnis(self, titel, inhalt):
+        self.offen = False
+        self.zeile.set_label(titel)
+        self.zeile.set_tooltip_text("")
+        for w in (self.prozent, self.antworten, self.knopf, self.balken):
+            w.set_visible(False)
+        mehr = Gtk.Button(label=tr("Details"), valign=Gtk.Align.CENTER)
+        mehr.connect("clicked", lambda _k: self._details(titel, inhalt))
+        zu = Gtk.Button(icon_name="window-close-symbolic", tooltip_text=tr("Schließen"), valign=Gtk.Align.CENTER, css_classes=["flat"])
+        zu.connect("clicked", lambda _k: self.weg())
+        self.oben.append(mehr)
+        self.oben.append(zu)
+        self.fenster.bescheid(self.server, f"{self.titel}: {titel}", inhalt)
+
+    def _details(self, titel, inhalt):
+        d = Adw.AlertDialog(heading=titel, body=inhalt)
+        d.add_response("ok", tr("OK"))
+        d.present(self.fenster)
+
+    def weg(self):
+        self.offen = False
+        if self.get_parent():
+            self.get_parent().remove(self)
 
 
 # --- Der Reiter ---
@@ -584,31 +687,36 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         return z
 
     # --- Aktionen ---
-    def _lauf(self, titel, vorgang, tun, fertig):
-        """tun(lauf, fortschritt) läuft im Hintergrund, der Server ist so lange für anderes gesperrt."""
+    def _lauf(self, titel, vorgang, tun, fertig, archiv=None):
+        """tun(lauf, leiste) läuft im Hintergrund, fertig(r) gibt (Titel, Text) zurück.
+
+        Dieser Server ist so lange für Updates, Neustart und Ähnliches gesperrt, alle anderen bleiben bedienbar.
+        """
         b, f = self.b, self.fenster
         lauf = Lauf()
-        dialog = Fortschritt(titel, lauf)
-        lauf.melden = dialog.melden
-        lauf.bestaetigen = lambda t: _warten(lambda antwort: self._trotzdem(t, antwort))
+        leiste = Leiste(f, b.server, titel, lauf)
+        lauf.bestaetigen = lambda t: leiste.fragen(lambda antwort: self._trotzdem(t, antwort))
+        f.leiste_dazu(leiste)
+        f.benutzt.add(archiv)
         f._vorgang(b, vorgang)
         f.laeufe.add(lauf)
         f.wach_halten(True)
-        dialog.present(f)
 
         def ende(r, fehler):
             f.laeufe.discard(lauf)
+            f.benutzt.discard(archiv)
             f.wach_halten(bool(f.laeufe))
             b.schreibt = False
-            dialog.schluss()
             f._vorgang(b, "")
             if fehler and not isinstance(fehler, Fehler):
                 fehler = tr("Unerwarteter Fehler: {}").format(fehler)
-            if fehler:
-                self._ergebnis(tr("Hat nicht geklappt"), str(fehler)) if getattr(fehler, "art", "") != "abbruch" else f.melden(str(fehler))
+            if getattr(fehler, "art", "") == "abbruch":
+                leiste.weg()
+                f.melden(str(fehler))
             else:
-                fertig(r)
-        im_hintergrund(lambda: tun(lauf, dialog), ende)
+                leiste.ergebnis(*((tr("Hat nicht geklappt"), str(fehler)) if fehler else fertig(r)))
+            f.lauf_zu_ende(b)
+        im_hintergrund(lambda: tun(lauf, leiste), ende)
 
     def _trotzdem(self, inhalt, antwort):
         d = Adw.AlertDialog(heading=tr("Der Platz könnte nicht reichen"), body=inhalt)
@@ -617,11 +725,6 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         d.set_default_response("nein")
         d.set_close_response("nein")
         d.connect("response", lambda _d, r: antwort(r == "ja"))
-        d.present(self.fenster)
-
-    def _ergebnis(self, titel, inhalt):
-        d = Adw.AlertDialog(heading=titel, body=inhalt)
-        d.add_response("ok", tr("OK"))
         d.present(self.fenster)
 
     def sichern(self):
@@ -644,9 +747,6 @@ class Sicherungsseite(Gtk.ScrolledWindow):
 
         def fertig(e):
             self.merk.gesichert(b.server)
-            b.emit("neu")
-            self.zeigen()
-            self.archive_laden()
             t = tr("{} Dateien ({}) sind als {} verschlüsselt gespeichert. Das Archiv wurde vorher vollständig geprüft.").format(
                 e.inhalt.dateien, groesse(e.inhalt.bytes), groesse(e.groesse))
             if e.geaendert:
@@ -654,7 +754,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                                  "Für einen sauberen Stand die betroffenen Dienste oder Spielserver vorher anhalten.")
             if e.hinweis_fehlt:
                 t += "\n\n" + tr("Der Passwort-Hinweis ließ sich nicht daneben ablegen.")
-            self._ergebnis(tr("Sicherung fertig"), t)
+            return tr("Sicherung fertig"), t
         if b.ssh.demo:
             los("demo")
         else:
@@ -682,18 +782,18 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             return
         ziel = self.fenster.ziel(self.b.server)
         self._wiederherstellen(f"{a.server}, {_wann(a.zeit)}", lambda lauf, tun: sicherung.holen(ziel, a.name, lauf, tun),
-                               lambda: ziel.hinweis_lesen(a.name) if a.hinweis else "")
+                               lambda: ziel.hinweis_lesen(a.name) if a.hinweis else "", a.name)
 
-    def _wiederherstellen(self, titel, beschaffen, hinweis_holen):
+    def _wiederherstellen(self, titel, beschaffen, hinweis_holen, archiv=None):
         b, f = self.b, self.fenster
         if b.vorgang:
             return
 
-        def tun(lauf, dialog):
+        def tun(lauf, leiste):
             def mit_datei(datei):
                 def fragen():
                     h = hinweis_holen()
-                    return _warten(lambda antwort: passwort_fragen(f, False, antwort, h))
+                    return leiste.fragen(lambda antwort: passwort_fragen(f, False, antwort, h))
                 passwort = passwort_laden() or fragen()
                 while True:
                     if not passwort:
@@ -711,23 +811,23 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                 frei = b.ssh.ausfuehren(b.server, sicherung.skript_frei()).strip()
                 knapp = tr("Achtung: Auf dem Server sind nur {} frei.").format(groesse(int(frei) * 1024)) \
                     if frei.isdecimal() and int(frei) * 1024 < inhalt.bytes else ""
-                wahl = _warten(lambda antwort: self._auswahl(titel, inhalt, neben, knapp, antwort))
+                wahl = leiste.fragen(lambda antwort: self._auswahl(titel, inhalt, neben, knapp, antwort))
                 if not wahl:
                     raise sicherung.Abbruch
                 ordner, daneben = wahl
                 lauf.pruefen()
                 b.schreibt = True
-                dialog.festhalten()
+                leiste.festhalten()
                 sicherung.wiederherstellen(b.ssh, b.server, datei, passwort, inhalt, ordner, neben if daneben else "", lauf)
                 return ordner, neben if daneben else ""
             return beschaffen(lauf, mit_datei)
 
         def fertig(r):
             ordner, neben = r
-            self._ergebnis(tr("Wiederhergestellt"), tr("Alles liegt auf „{}“ unter {}.").format(b.server.name, neben) if neben else
-                           tr("Auf „{}“ zurückgespielt: {}. Starte die Dienste neu, die diese Ordner benutzen.").format(
+            return tr("Wiederhergestellt"), (tr("Alles liegt auf „{}“ unter {}.").format(b.server.name, neben) if neben else
+                                             tr("Auf „{}“ zurückgespielt: {}. Starte die Dienste neu, die diese Ordner benutzen.").format(
                                b.server.name, ", ".join("/" + o for o in ordner)))
-        self._lauf(tr("Wiederherstellen"), tr("Stellt wieder her …"), tun, fertig)
+        self._lauf(tr("„{}“ wiederherstellen").format(b.server.name), tr("Stellt wieder her …"), tun, fertig, archiv)
 
     def _auswahl(self, titel, inhalt, neben, knapp, antwort):
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
@@ -767,6 +867,9 @@ class Sicherungsseite(Gtk.ScrolledWindow):
 
     def loeschen(self, a):
         ziel = self.fenster.ziel(self.b.server)
+        if a.name in self.fenster.benutzt:
+            self.fenster.melden(tr("Aus dieser Sicherung wird gerade wiederhergestellt."))
+            return
 
         def ja():
             im_hintergrund(lambda: ziel.loeschen(a.name),

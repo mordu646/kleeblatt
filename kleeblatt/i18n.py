@@ -70,6 +70,11 @@ EN = {
     "{} % belegt": "{} % used", "Zertifikat auf {}": "Certificate on {}",
     # Sicherung
     "Sicherungen": "Backups", "Sicherungen …": "Backups …", "Keiner": "None",
+    "Details": "Details", "Schließen": "Close", "Schritt {} von 3": "Step {} of 3", "Antworten …": "Answer …", "Wartet auf deine Antwort": "Waiting for your answer",
+    "„{}“ wiederherstellen": "Restore “{}”", "Aus dieser Sicherung wird gerade wiederhergestellt.": "A restore from this backup is in progress.",
+    "Trotzdem schließen?": "Close anyway?", "Abbrechen und schließen": "Cancel and close", "Weiterlaufen lassen": "Keep running",
+    "Das läuft noch: {}. Beim Schließen wird es abgebrochen, und es bleibt keine Sicherung zurück.":
+        "Still running: {}. Closing cancels it, and no backup is left behind.",
     "Ziele": "Destinations", "Ziel hinzufügen …": "Add destination …", "Ziel entfernen": "Remove destination", "Bitte wählen": "Please choose",
     "Welches Ziel und welche Ordner ein Server benutzt, wählst du bei ihm unter „Sicherung“.":
         "You choose the destination and folders of each server on its page under “Backup”.",

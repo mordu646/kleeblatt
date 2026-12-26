@@ -169,10 +169,17 @@ def skript_groesse(ordner):
 def skript_packen(ordner):
     # Der Rückgabewert von tar geht über Kanal 4 an der Pipe vorbei. 1 heißt nur: Dateien haben sich beim Lesen geändert.
     return _WURZEL + f"""exec 3>&1
-rc=$( {{ {{ $w /usr/bin/tar --create --file=- --sparse --directory=/ -- {_namen(ordner)}; echo $? >&4; }} | nice gzip -c >&3; }} 4>&1 ) || exit 3
+rc=$( {{ {{ $w /usr/bin/tar --create --file=- --sparse --checkpoint=1000 --checkpoint-action=echo=@@p%u --directory=/ -- {_namen(ordner)}; echo $? >&4; }} | nice gzip -c >&3; }} 4>&1 ) || exit 3
 [ "$rc" = 1 ] && echo @@geaendert >&2
 [ "$rc" -le 1 ]
 """
+
+
+def gepackt(f):
+    """Wie viele Bytes tar bisher gelesen hat, laut seiner letzten Meldung in der Fehlerausgabe. Eine Einheit sind 10 KiB."""
+    n = os.fstat(f.fileno()).st_size
+    m = re.findall(rb"@@p(\d+)\s", os.pread(f.fileno(), 4096, max(0, n - 4096)))
+    return int(m[-1]) * 10240 if m else 0
 
 
 def skript_frei():
@@ -201,7 +208,7 @@ def _tar_fehler(text):
     if "sudo:" in t or "permission denied" in t or "keine berechtigung" in t:
         return Fehler(tr("Dem Benutzer fehlt das Recht, diese Ordner zu lesen oder zu schreiben. In der sudo-Regel auf dem Server muss auch "
                          "/usr/bin/tar stehen, siehe Anleitung (F1) unter „Rechte auf den Servern“."), "sudo")
-    zeilen = [z for z in text.strip().splitlines() if z.strip() and not z.startswith("@@") and "exit" not in z.lower()]
+    zeilen = [z for z in text.strip().splitlines() if z.strip() and "@@" not in z and "exit" not in z.lower()]
     fehlt = [z for z in zeilen if "cannot stat" in z.lower()]
     if fehlt:
         return Fehler(tr("Ordner nicht gefunden: {}").format(", ".join("/" + z.split(": ")[1] for z in fehlt)))
@@ -213,6 +220,7 @@ class Lauf:
     """Ein laufender Vorgang: meldet Fortschritt und lässt sich abbrechen."""
     def __init__(self, melden=lambda text, anteil: None):
         self.melden, self.stopp, self._prozesse, self._sperre = melden, threading.Event(), [], threading.Lock()
+        self.schritt = ""                           # "Schritt 1 von 3"
         self.bestaetigen = lambda text: True        # Rückfrage an den Benutzer, wartet auf die Antwort
 
     def starten(self, *a, **k):
@@ -382,10 +390,12 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
         def fortschritt(n):
             if frei is not None and n > frei:
                 raise Fehler(tr("Am Ziel ist nicht genug Platz: mehr als {} nötig, {} frei.").format(groesse(n), groesse(frei)))
-            if n > hier:
+            if shutil.disk_usage(ort).free < RESERVE:       # frisch gefragt, andere Sicherungen können gleichzeitig laufen
                 raise Fehler(tr("Auf diesem Gerät ist nicht genug Platz für den Zwischenspeicher."))
-            lauf.melden(tr("Packe und verschlüssele: {} (ungepackt {})").format(groesse(n), ungepackt), None)
+            lauf.melden(tr("Packe und verschlüssele: {} (ungepackt {})").format(groesse(n), ungepackt),
+                        min(.99, gepackt(f_ssh) / roh) if roh else None)
         datei = Path(ort) / "archiv"
+        lauf.schritt = tr("Schritt {} von 3").format(1)
         with open(datei, "wb") as aus, tempfile.TemporaryFile() as f_ssh, tempfile.TemporaryFile() as f_gpg:
             g = _gpg(lauf, passwort, "--symmetric", "--cipher-algo", "AES256", "--s2k-digest-algo", "SHA512", "--s2k-count", "65011712",
                      "--compress-algo", "none", stdin=subprocess.PIPE, stdout=aus, stderr=f_gpg)
@@ -417,6 +427,7 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
             raise Fehler(tr("Verschlüsseln fehlgeschlagen: {}").format(von_gpg.splitlines()[-1] if von_gpg else pumpfehler or rc_g))
         if rc_s or "sudo:" in meldung:
             raise _tar_fehler(meldung)
+        lauf.schritt = tr("Schritt {} von 3").format(2)
         inhalt = lesen(datei, passwort, lauf)
         fehlend = [o for o in ordner if o.lstrip("/") not in inhalt.ordner]
         if fehlend:
@@ -428,6 +439,7 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
         if frei is not None and frei < n:
             raise Fehler(tr("Am Ziel ist nicht genug Platz: {} nötig, {} frei.").format(groesse(n), groesse(frei)))
         name = archivname(server)
+        lauf.schritt = tr("Schritt {} von 3").format(3)
         ziel.hochladen(datei, name, lauf)
         lauf.pruefen()
     fehlt = False

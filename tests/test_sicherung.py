@@ -123,6 +123,14 @@ class Kreislauf(unittest.TestCase):
         with self.assertRaises(Fehler):
             s.lesen(datei, "geheim wort", s.Lauf())
 
+    def test_prozent(self):
+        with tempfile.TemporaryFile() as f:
+            self.assertEqual(s.gepackt(f), 0)
+            f.write(b"/usr/bin/tar: @@p1000\n/usr/bin/tar: @@p2000\n/usr/bin/tar: @@p30")
+            f.flush()
+            self.assertEqual(s.gepackt(f), 20_480_000)      # die halbe letzte Zeile zählt noch nicht
+        self.assertIn("abgerissen", str(s._tar_fehler("/usr/bin/tar: @@p1000\n")))
+
     def test_platz_am_ziel(self):
         gefragt = []
         self.ziel.frei = lambda: 50

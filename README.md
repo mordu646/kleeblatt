@@ -35,6 +35,7 @@ Tested on Fedora 45 with servers running Ubuntu 24.04. Debian should work the sa
 | ![Updates](docs/screenshots/updates.png) | ![Software](docs/screenshots/software.png) |
 | **30-day history** | **Backup** |
 | ![History](docs/screenshots/history.png) | ![Backup](docs/screenshots/backup.png) |
+| ![Backup in the background](docs/screenshots/background.png) | |
 | **Guide** | **About** |
 | ![Guide](docs/screenshots/guide.png) | ![About](docs/screenshots/about.png) |
 
@@ -83,6 +84,7 @@ To back up system folders, append `, /usr/bin/tar` to that line.
 - **Open without Kleeblatt:** `gpg -d FILE.tar.gz.gpg | tar -xz`
 - **Password:** the archives are worthless without it. Keep it somewhere other than this device. An optional hint is stored unencrypted next to every archive.
 - **Google Drive:** needs [your own client ID](https://rclone.org/drive/#making-your-own-client-id), because Google is ending rclone's shared access. OneDrive works directly.
+- **In the background:** progress is shown at the bottom of the window, the other servers stay usable. Kleeblatt has to stay open.
 - **Large folders:** your device temporarily needs as much free space as the archive takes. If space may run out here or at the destination, Kleeblatt asks first.
 - **Scope:** only the selected folders, not a whole system. Backups run when you click the button, not on a schedule.
 - **Game servers and databases:** best stopped first, otherwise a file may be saved in the middle of a change.

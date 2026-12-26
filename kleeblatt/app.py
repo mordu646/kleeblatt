@@ -35,7 +35,8 @@ class Fenster(Adw.ApplicationWindow):
         self.connect("close-request", self._schliessen)
         self.merkzettel = sicherung.Merkzettel(None) if demo else sicherung.Merkzettel()
         self.sicherer = demo_sichern if demo else sicherung.sichern
-        self._wach = 0
+        self._wach, self._schluss = 0, False
+        self.benutzt = set()        # Archive, aus denen gerade wiederhergestellt wird
         self.laeufe = set()         # laufende Sicherungen und Wiederherstellungen
         if demo:
             self.demoziele = {"onedrive": DemoZiel("OneDrive"), "ordner": DemoZiel("/run/media/backup", False)}
@@ -47,7 +48,12 @@ class Fenster(Adw.ApplicationWindow):
             im_hintergrund(sicherung.aufraeumen, lambda *_: None)
         self.nav = Adw.NavigationView()
         self.hinweise = Adw.ToastOverlay(child=self.nav)
-        self.set_content(self.hinweise)
+        self.hinweise.set_vexpand(True)
+        self.leisten = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        alles = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        alles.append(self.hinweise)
+        alles.append(self.leisten)
+        self.set_content(alles)
 
         kopf = Adw.HeaderBar(title_widget=Adw.WindowTitle(title="Kleeblatt", subtitle=tr("Demo, keine echten Server") if demo else ""))
         neu = Gtk.Button(icon_name="list-add-symbolic", tooltip_text=tr("Server hinzufügen"))
@@ -93,10 +99,11 @@ class Fenster(Adw.ApplicationWindow):
         return self.ziel_oeffnen(self.merkzettel.ziel(server))
 
     def wach_halten(self, an):
-        """Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft."""
+        """Solange eine Sicherung läuft, geht das Gerät nicht von selbst in Bereitschaft, und GNOME fragt vor dem Abmelden nach."""
         app = self.get_application()
         if an and not self._wach:
-            self._wach = app.inhibit(self, Gtk.ApplicationInhibitFlags.SUSPEND, tr("Eine Sicherung läuft"))
+            self._wach = app.inhibit(self, Gtk.ApplicationInhibitFlags.SUSPEND | Gtk.ApplicationInhibitFlags.LOGOUT,
+                                     tr("Eine Sicherung läuft"))
         elif not an and self._wach:
             app.uninhibit(self._wach)
             self._wach = 0
@@ -113,9 +120,52 @@ class Fenster(Adw.ApplicationWindow):
         if any(b.schreibt for b in self.beobachter):
             self.melden(tr("Gerade wird auf einen Server geschrieben. Bitte warten, bis das fertig ist."))
             return True
-        for lauf in self.laeufe:
-            lauf.abbrechen()
-        return False
+        if not self.laeufe:
+            return False
+        titel = [k.titel for k in self._leisten() if k.offen]
+
+        def ja():
+            if any(b.schreibt for b in self.beobachter):
+                self.melden(tr("Gerade wird auf einen Server geschrieben. Bitte warten, bis das fertig ist."))
+                return
+            # Erst schließen, wenn die Vorgänge ihre Zwischendateien aufgeräumt haben.
+            self._schluss = True
+            for k in self._leisten():
+                if k.offen:
+                    k.abbrechen()
+            if not self.laeufe:
+                self.destroy()
+        self._fragen(tr("Trotzdem schließen?"), tr("Das läuft noch: {}. Beim Schließen wird es abgebrochen, und es bleibt keine Sicherung zurück.").format(
+            ", ".join(titel)), tr("Abbrechen und schließen"), ja, True, tr("Weiterlaufen lassen"))
+        return True
+
+    # --- Laufende Vorgänge ---
+    def _leisten(self):
+        k = self.leisten.get_first_child()
+        while k:
+            danach = k.get_next_sibling()
+            yield k
+            k = danach
+
+    def leiste_dazu(self, neu):
+        for k in self._leisten():
+            if not k.offen and k.server == neu.server:
+                k.weg()
+        self.leisten.append(neu)
+
+    def lauf_zu_ende(self, b):
+        if self._schluss:
+            if not self.laeufe:
+                self.destroy()
+            return
+        seite = self.nav.get_visible_page()
+        if isinstance(seite, ServerSeite) and seite.b is b:
+            seite.sicherung.archive_laden()
+
+    def bescheid(self, server, titel, inhalt):
+        """Meldung über GNOME, aber nur wenn das Fenster gerade nicht vorn ist."""
+        if not self.is_active() and not self._schluss:
+            self._benachrichtigen("sicherung-" + sicherung.schluessel(server), titel, inhalt)
 
     def _benachrichtigen(self, kennung, titel, inhalt):
         if self.ssh.demo or not i18n.melden():
@@ -291,9 +341,9 @@ class Fenster(Adw.ApplicationWindow):
             self.melden(str(f))
 
     # --- Aktionen auf dem Server ---
-    def _fragen(self, titel, inhalt, ja_text, ja, gefahr=False):
+    def _fragen(self, titel, inhalt, ja_text, ja, gefahr=False, nein_text=""):
         d = Adw.AlertDialog(heading=titel, body=inhalt)
-        d.add_response("nein", tr("Abbrechen"))
+        d.add_response("nein", nein_text or tr("Abbrechen"))
         d.add_response("ja", ja_text)
         d.set_response_appearance("ja", Adw.ResponseAppearance.DESTRUCTIVE if gefahr else Adw.ResponseAppearance.SUGGESTED)
         d.set_default_response("nein")

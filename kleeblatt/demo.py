@@ -150,8 +150,9 @@ class DemoZiel:
 
 
 def demo_sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
-    for schritt in (tr("Packe und verschlüssele: {} (ungepackt {})").format("208 MB", "893 MB"), tr("Prüfe das Archiv …"),
-                    tr("Lade hoch zu {} …").format(ziel.titel)):
+    for nr, schritt in enumerate((tr("Packe und verschlüssele: {} (ungepackt {})").format("208 MB", "893 MB"), tr("Prüfe das Archiv …"),
+                    tr("Lade hoch zu {} …").format(ziel.titel)), 1):
+        lauf.schritt = tr("Schritt {} von 3").format(nr)
         for i in range(10):
             lauf.pruefen()
             lauf.melden(schritt, i / 10)

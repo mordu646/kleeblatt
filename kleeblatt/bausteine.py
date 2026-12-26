@@ -16,6 +16,7 @@ CSS = """
 .marke.schlecht { background: alpha(var(--error-bg-color), .22); }
 progressbar.voll > trough > progress { background: var(--warning-bg-color); }
 progressbar.kritisch > trough > progress { background: var(--error-bg-color); }
+.leiste { padding: 8px 12px; border-top: 1px solid alpha(currentColor, .15); }
 .protokoll { padding: 12px; font-size: .9em; }
 """
 

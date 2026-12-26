@@ -35,6 +35,7 @@ Getestet auf Fedora 45 mit Servern unter Ubuntu 24.04. Debian sollte genauso fun
 | ![Updates](docs/screenshots/de/updates.png) | ![Software](docs/screenshots/de/software.png) |
 | **Verlauf über 30 Tage** | **Sicherung** |
 | ![Verlauf](docs/screenshots/de/history.png) | ![Sicherung](docs/screenshots/de/backup.png) |
+| ![Sicherung im Hintergrund](docs/screenshots/de/background.png) | |
 | **Anleitung** | **Über** |
 | ![Anleitung](docs/screenshots/de/guide.png) | ![Über](docs/screenshots/de/about.png) |
 
@@ -83,6 +84,7 @@ Für Sicherungen von Systemordnern hängst du an diese Zeile noch `, /usr/bin/ta
 - **Ohne Kleeblatt öffnen:** `gpg -d DATEI.tar.gz.gpg | tar -xz`
 - **Passwort:** Ohne es sind die Archive wertlos. Bewahre es außerhalb dieses Geräts auf. Ein freiwilliger Hinweis liegt unverschlüsselt neben jedem Archiv.
 - **Google Drive:** braucht eine [eigene Client-ID](https://rclone.org/drive/#making-your-own-client-id), weil Google den gemeinsamen Zugang von rclone abschaltet. OneDrive geht direkt.
+- **Im Hintergrund:** Der Fortschritt steht unten im Fenster, die anderen Server bleiben bedienbar. Kleeblatt muss offen bleiben.
 - **Große Ordner:** Dein Gerät braucht vorübergehend so viel freien Platz wie das Archiv. Reicht der Platz hier oder am Ziel vielleicht nicht, fragt Kleeblatt vorher.
 - **Umfang:** nur die gewählten Ordner, kein ganzes System. Gesichert wird auf Knopfdruck, nicht nach Zeitplan.
 - **Spielserver und Datenbanken** am besten vorher anhalten, sonst kann eine Datei mitten in einer Änderung gesichert werden.
