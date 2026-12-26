@@ -16,6 +16,7 @@ from .demo import SERVER, Demo, DemoZiel, demo_sichern  # noqa: E402
 from .dialoge import Protokoll, ServerDialog  # noqa: E402
 from .i18n import tr  # noqa: E402
 from .melder import Melder  # noqa: E402
+from .sicherungsseite import einstellungen  # noqa: E402
 from .waechter import Beobachter, im_hintergrund  # noqa: E402
 
 FARBEN = {"auto": Adw.ColorScheme.DEFAULT, "hell": Adw.ColorScheme.FORCE_LIGHT, "dunkel": Adw.ColorScheme.FORCE_DARK}
@@ -85,6 +86,18 @@ class Fenster(Adw.ApplicationWindow):
     def ziel(self):
         return self.demoziel if self.ssh.demo else ziele.oeffnen(self.merkzettel.ziel)
 
+    def sicherungen(self):
+        if self.ssh.demo:
+            self.melden(tr("In der Demo ist das Ziel fest eingestellt."))
+            return
+
+        def geaendert():
+            seite = self.nav.get_visible_page()
+            if isinstance(seite, ServerSeite):
+                seite.sicherung.zeigen()
+                seite.sicherung.archive_laden()
+        einstellungen(self, geaendert)
+
     def _schliessen(self, _f):
         self.archiv.sichern()
         if any(b.schreibt for b in self.beobachter):
@@ -109,7 +122,7 @@ class Fenster(Adw.ApplicationWindow):
                 ("neu", lambda: self.bearbeiten(None)), ("auffrischen", self.auffrischen), ("suchen", self.ueberall_suchen),
                 ("exportieren", self.exportieren), ("importieren", self.importieren), ("zurueck", self.nav.pop),
                 ("hilfe", lambda: menue.anleitung().present(self)), ("kuerzel", lambda: menue.kuerzel().present(self)),
-                ("ueber", lambda: menue.ueber().present(self))):
+                ("ueber", lambda: menue.ueber().present(self)), ("sicherungen", self.sicherungen)):
             a = Gio.SimpleAction(name=name)
             a.connect("activate", lambda _a, _p, tun=tun: tun())
             self.add_action(a)

@@ -69,6 +69,28 @@ EN = {
     "Dienst auf {} fehlgeschlagen": "Service failed on {}", "Speicher auf {} fast voll": "Storage on {} almost full",
     "{} % belegt": "{} % used", "Zertifikat auf {}": "Certificate on {}",
     # Sicherung
+    "Sicherungen": "Backups", "Sicherungen …": "Backups …", "{}, Unterordner Kleeblatt": "{}, subfolder Kleeblatt", "Keiner": "None",
+    "Gilt für alle Server. Welche Ordner gesichert werden, wählst du beim jeweiligen Server.":
+        "Applies to all servers. You choose which folders to back up on each server's page.",
+    "Ein neues Passwort gilt nur für neue Sicherungen. Für ältere brauchst du weiter das alte.":
+        "A new password only applies to new backups. Older ones still need the old one.",
+    "Im Schlüsselbund dieses Geräts gespeichert": "Saved in this device's keyring",
+    "Nicht gespeichert, wird bei jeder Sicherung abgefragt": "Not saved, asked for at every backup",
+    "Ziel: {}. Ändern kannst du es im Menü unter „Sicherungen“.": "Destination: {}. You can change it in the menu under “Backups”.",
+    "Noch kein Ziel gewählt. Das geht im Menü unter „Sicherungen“.": "No destination chosen yet. You can do that in the menu under “Backups”.",
+    "Passwort-Hinweis": "Password hint", "Hinweis": "Hint", "Hinweis (freiwillig)": "Hint (optional)", "Dein Hinweis": "Your hint",
+    "Hilft dir später, dich zu erinnern. Er liegt unverschlüsselt bei den Sicherungen, jeder mit Zugang zum Ziel kann ihn lesen.":
+        "Helps you remember later. It is stored unencrypted next to the backups, anyone with access to the destination can read it.",
+    "Der Hinweis enthält das Passwort. Er liegt unverschlüsselt bei den Sicherungen.":
+        "The hint contains the password. It is stored unencrypted next to the backups.",
+    "Auch zu vorhandenen Sicherungen legen": "Also add to existing backups",
+    "Nur zu denen, die noch keinen Hinweis haben. Ausschalten, falls sie ein anderes Passwort haben.":
+        "Only to those without a hint. Turn off if they use a different password.",
+    "Der Hinweis liegt nicht bei allen vorhandenen Sicherungen: {}": "The hint is not next to all existing backups: {}",
+    "Hinweis gespeichert, zu {} vorhandenen Sicherungen gelegt.": "Hint saved and added to {} existing backups.",
+    "Hinweis gespeichert.": "Hint saved.",
+    "Hinweis entfernt. Bei vorhandenen Sicherungen bleibt er liegen.": "Hint removed. It stays next to existing backups.",
+    "Der Passwort-Hinweis ließ sich nicht daneben ablegen.": "The password hint could not be stored next to it.",
     "Sicherung": "Backup", "Sicherung {} Tage alt": "Backup {} days old", "Jetzt sichern": "Back up now", "Ziel": "Destination",
     "Ändern …": "Change …", "Ordner": "Folders", "Gesichert wird alles darin, mit Eigentümern und Rechten.":
         "Everything inside is backed up, including owners and permissions.",
@@ -77,8 +99,7 @@ EN = {
     "Letzte Sicherung von diesem Gerät aus: {}.": "Last backup from this device: {}.",
     "Von diesem Gerät aus noch nie gesichert.": "Never backed up from this device.",
     "Kleeblatt sichert nur, wenn du auf den Knopf klickst.": "Kleeblatt only backs up when you click the button.",
-    "Noch kein Ziel gewählt": "No destination chosen yet", "Unterordner Kleeblatt": "Subfolder Kleeblatt",
-    "Ordner auf diesem Gerät, OneDrive oder Google Drive": "Folder on this device, OneDrive or Google Drive",
+    "Noch kein Ziel gewählt": "No destination chosen yet",
     "Nicht mehr sichern": "Stop backing up", "Ordner hinzufügen, zum Beispiel /etc/nginx": "Add a folder, for example /etc/nginx",
     "Wähle zuerst ein Ziel.": "Choose a destination first.", "Lade …": "Loading …",
     "Noch keine Sicherung von diesem Server": "No backup of this server yet", "Von anderen Servern ({})": "From other servers ({})",
@@ -162,8 +183,8 @@ EN = {
     "Der Zielordner ist nicht da: {}": "The destination folder is not there: {}", "Speichere am Ziel …": "Saving to the destination …",
     "Speichern am Ziel fehlgeschlagen: {}": "Saving to the destination failed: {}", "Hole das Archiv …": "Fetching the archive …",
     "Das Archiv lässt sich nicht holen: {}": "Could not fetch the archive: {}", "Löschen fehlgeschlagen: {}": "Deleting failed: {}",
-    "Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte unter „Ziel“ neu verbinden.":
-        "The cloud storage sign-in is no longer valid. Please reconnect under “Destination”.",
+    "Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte im Menü unter „Sicherungen“ neu verbinden.":
+        "The cloud storage sign-in is no longer valid. Please reconnect in the menu under “Backups”.",
     "Der Cloud-Speicher ist voll.": "The cloud storage is full.",
     "Der Cloud-Speicher ist nicht erreichbar. Besteht eine Internetverbindung?": "The cloud storage is unreachable. Is there an internet connection?",
     "rclone meldet: {}": "rclone reports: {}", "Der Cloud-Speicher antwortet nicht rechtzeitig.": "The cloud storage did not answer in time.",

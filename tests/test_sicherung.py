@@ -65,7 +65,7 @@ class Kreislauf(unittest.TestCase):
         echt = s.skript_packen
         s.skript_packen = lambda o: Hier(self.ort / "alt")._um(echt(o))
         try:
-            return s.sichern(Hier(self.ort / "alt"), self.server, list(ordner), "geheim wort", self.ziel, s.Lauf())
+            return s.sichern(Hier(self.ort / "alt"), self.server, list(ordner), "geheim wort", self.ziel, s.Lauf(), "wie immer")
         finally:
             s.skript_packen = echt
 
@@ -83,6 +83,15 @@ class Kreislauf(unittest.TestCase):
         s.wiederherstellen(Hier("/"), self.server, datei, "geheim wort", inhalt, ["srv"], str(self.ort / "daneben"), s.Lauf())
         self.assertEqual([p.name for p in (self.ort / "daneben").iterdir()], ["srv"])
         self.assertEqual((self.ort / "daneben/srv/b").stat().st_size, 100000)
+
+    def test_hinweis(self):
+        self.sichern()
+        a = self.ziel.liste()
+        self.assertEqual([(x.hinweis, self.ziel.hinweis_lesen(x.name)) for x in a], [(True, "wie immer")])
+        self.assertEqual(ziele.hinweis_datei(self.ort / "gibtsnicht"), "")
+        self.assertEqual(s.hinweis_pruefen(" a\nb\x1b ", "geheimwort"), "a b")
+        with self.assertRaises(ValueError):
+            s.hinweis_pruefen("es ist GeheimWort!", "geheimwort")
 
     def test_falsches_passwort_und_schaden(self):
         self.sichern()

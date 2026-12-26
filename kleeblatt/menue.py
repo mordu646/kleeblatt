@@ -46,6 +46,7 @@ def hauptmenue():
     m = Gio.Menu()
     _abschnitt(m, (tr("Server hinzufügen …"), "win.neu"), (tr("Überall nach Updates suchen"), "win.suchen"),
                (tr("Alle neu abfragen"), "win.auffrischen"))
+    _abschnitt(m, (tr("Sicherungen …"), "win.sicherungen"))
     _abschnitt(m, (tr("Serverliste exportieren …"), "win.exportieren"), (tr("Serverliste importieren …"), "win.importieren"))
     _abschnitt(m, (tr("Darstellung"), _wahl("win.farbe", (tr("Automatisch"), "auto"), (tr("Hell"), "hell"), (tr("Dunkel"), "dunkel"))),
                (tr("Sprache"), _wahl("win.sprache", ("Deutsch", "de"), ("English", "en"))), (tr("Benachrichtigungen"), "win.benachrichtigen"))
@@ -56,6 +57,7 @@ def servermenue():
     m = Gio.Menu()
     _abschnitt(m, (tr("Terminal öffnen"), "server.terminal"), (tr("Bearbeiten …"), "server.bearbeiten"),
                (tr("Entfernen …"), "server.entfernen"))
+    _abschnitt(m, (tr("Sicherungen …"), "win.sicherungen"))
     return _hilfe_teil(m)
 
 

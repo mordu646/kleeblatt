@@ -81,7 +81,7 @@ To back up system folders, append `, /usr/bin/tar` to that line.
 
 - **Format:** `.tar.gz.gpg`, AES-256. Encryption happens on your device, the server never gets your cloud credentials. Every archive is read and verified in full before the upload.
 - **Open without Kleeblatt:** `gpg -d FILE.tar.gz.gpg | tar -xz`
-- **Password:** the archives are worthless without it. Keep it somewhere other than this device.
+- **Password:** the archives are worthless without it. Keep it somewhere other than this device. An optional hint is stored unencrypted next to every archive.
 - **Google Drive:** needs [your own client ID](https://rclone.org/drive/#making-your-own-client-id), because Google is ending rclone's shared access. OneDrive works directly.
 - **Scope:** only the selected folders, not a whole system. Backups run when you click the button, not on a schedule.
 - **Game servers and databases:** best stopped first, otherwise a file may be saved in the middle of a change.

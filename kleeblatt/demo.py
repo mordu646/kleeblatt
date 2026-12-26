@@ -147,7 +147,7 @@ class DemoZiel:
         self.archive = [a for a in self.archive if a.name != name]
 
 
-def demo_sichern(ssh, server, ordner, passwort, ziel, lauf):
+def demo_sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
     for schritt in (tr("Packe und verschlüssele: {} (ungepackt {})").format("208 MB", "893 MB"), tr("Prüfe das Archiv …"),
                     tr("Lade hoch zu {} …").format(ziel.titel)):
         for i in range(10):

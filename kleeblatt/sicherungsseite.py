@@ -14,6 +14,8 @@ from .waechter import im_hintergrund
 
 CLIENT_ID_ANLEITUNG = "https://rclone.org/drive/#making-your-own-client-id"
 SPEICHERORT = "/root/kleeblatt-"
+HINWEIS_ERKLAERUNG = ("Hilft dir später, dich zu erinnern. Er liegt unverschlüsselt bei den Sicherungen, "
+                      "jeder mit Zugang zum Ziel kann ihn lesen.")
 
 
 # --- Passwort im Schlüsselbund ---
@@ -69,8 +71,8 @@ def _warnen(d, t):
     d.meldung.set_revealed(bool(t))
 
 
-def passwort_fragen(fenster, neu, antwort):
-    """antwort(passwort oder None). Bei neu muss es zweimal eingegeben werden."""
+def passwort_fragen(fenster, neu, antwort, hinweis=""):
+    """antwort(passwort oder None). Bei neu wird es zweimal eingegeben und bekommt einen Hinweis, sonst wird hinweis angezeigt."""
     seite = Adw.PreferencesPage()
     g = Adw.PreferencesGroup(description=(
         tr("Damit wird jede Sicherung verschlüsselt. Ohne dieses Passwort kommt niemand mehr an die Daten, auch du nicht. "
@@ -80,11 +82,18 @@ def passwort_fragen(fenster, neu, antwort):
     merken = Adw.SwitchRow(title=tr("Im Schlüsselbund dieses Geräts merken"), active=neu)
     eins.set_activates_default(True)
     zwei.set_activates_default(True)
+    tipp = Adw.EntryRow(title=tr("Hinweis (freiwillig)"), text=fenster.merkzettel.hinweis, max_length=200)
+    if hinweis:
+        g.add(Adw.ActionRow(title=tr("Dein Hinweis"), subtitle=hinweis, use_markup=False, css_classes=["property"]))
     g.add(eins)
     if neu:
         g.add(zwei)
     g.add(merken)
     seite.add(g)
+    if neu:
+        g = Adw.PreferencesGroup(description=tr(HINWEIS_ERKLAERUNG))
+        g.add(tipp)
+        seite.add(g)
     gegeben = []
 
     def fertig():
@@ -97,12 +106,99 @@ def passwort_fragen(fenster, neu, antwort):
             return False
         if not w:
             return False
+        if neu:
+            try:
+                fenster.merkzettel.hinweis = sicherung.hinweis_pruefen(tipp.get_text(), w)
+            except ValueError as e:
+                _warnen(d, str(e))
+                return False
         gegeben.append(w)
         if merken.get_active() and not passwort_merken(w):
             fenster.melden(tr("Das Passwort ließ sich nicht im Schlüsselbund speichern."))
         return True
     d = _dialog(tr("Passwort für Sicherungen"), seite, tr("Weiter"), fertig)
     d.connect("closed", lambda _d: antwort(gegeben[0] if gegeben else None))
+    d.present(fenster)
+
+
+# --- Einstellungen für alle Server ---
+def einstellungen(fenster, geaendert):
+    """Ziel, Passwort und Hinweis gelten für alle Server. geaendert() läuft nach jeder Änderung am Ziel."""
+    merk = fenster.merkzettel
+    seite = Adw.PreferencesPage()
+    d = Adw.Dialog(title=tr("Sicherungen"), content_width=520)
+
+    def zeile(gruppe, titel, tun):
+        z = Adw.ActionRow(title=titel, use_markup=False)
+        k = Gtk.Button(label=tr("Ändern …"), valign=Gtk.Align.CENTER)
+        k.connect("clicked", lambda _k: tun())
+        z.add_suffix(k)
+        gruppe.add(z)
+        return z
+
+    def neu_zeigen():
+        ziel = fenster.ziel()
+        ziel_zeile.set_subtitle(tr("{}, Unterordner Kleeblatt").format(tr(ziel.titel)) if ziel else tr("Noch kein Ziel gewählt"))
+        hinweis_zeile.set_subtitle(merk.hinweis or tr("Keiner"))
+
+    def ziel_neu():
+        neu_zeigen()
+        geaendert()
+
+    def passwort_neu():
+        passwort_fragen(fenster, True, lambda p: (neu_zeigen(), passwort_stand()) if p else None)
+
+    def passwort_stand():
+        im_hintergrund(passwort_laden, lambda p, _f: passwort_zeile.set_subtitle(
+            tr("Im Schlüsselbund dieses Geräts gespeichert") if p else tr("Nicht gespeichert, wird bei jeder Sicherung abgefragt")))
+
+    g = Adw.PreferencesGroup(description=tr("Gilt für alle Server. Welche Ordner gesichert werden, wählst du beim jeweiligen Server."))
+    ziel_zeile = zeile(g, tr("Ziel"), lambda: ziel_waehlen(fenster, ziel_neu))
+    seite.add(g)
+    g = Adw.PreferencesGroup(description=tr("Ein neues Passwort gilt nur für neue Sicherungen. Für ältere brauchst du weiter das alte."))
+    passwort_zeile = zeile(g, tr("Passwort"), passwort_neu)
+    hinweis_zeile = zeile(g, tr("Passwort-Hinweis"), lambda: hinweis_aendern(fenster, neu_zeigen))
+    seite.add(g)
+    neu_zeigen()
+    passwort_stand()
+    ansicht = Adw.ToolbarView(content=seite)
+    ansicht.add_top_bar(Adw.HeaderBar())
+    d.set_child(ansicht)
+    d.present(fenster)
+
+
+def hinweis_aendern(fenster, danach):
+    seite = Adw.PreferencesPage()
+    g = Adw.PreferencesGroup(description=tr(HINWEIS_ERKLAERUNG))
+    feld = Adw.EntryRow(title=tr("Hinweis"), text=fenster.merkzettel.hinweis, max_length=200, activates_default=True)
+    nach = Adw.SwitchRow(title=tr("Auch zu vorhandenen Sicherungen legen"), active=bool(fenster.ziel()), sensitive=bool(fenster.ziel()),
+                         subtitle=tr("Nur zu denen, die noch keinen Hinweis haben. Ausschalten, falls sie ein anderes Passwort haben."))
+    g.add(feld)
+    g.add(nach)
+    seite.add(g)
+
+    def fertig():
+        # Ist kein Passwort gespeichert, lässt sich nicht prüfen, ob der Hinweis es verrät.
+        try:
+            h = sicherung.hinweis_pruefen(feld.get_text(), passwort_laden())
+        except ValueError as e:
+            _warnen(d, str(e))
+            return False
+        fenster.merkzettel.hinweis = h
+        danach()
+        ziel = fenster.ziel()
+        if h and ziel and nach.get_active():
+            def ablegen():
+                offen = [a for a in ziel.liste() if not a.hinweis]
+                for a in offen:
+                    ziel.hinweis_schreiben(a.name, h)
+                return len(offen)
+            im_hintergrund(ablegen, lambda n, f: fenster.melden(tr("Der Hinweis liegt nicht bei allen vorhandenen Sicherungen: {}").format(f) if f else
+                                                                tr("Hinweis gespeichert, zu {} vorhandenen Sicherungen gelegt.").format(n)))
+        else:
+            fenster.melden(tr("Hinweis gespeichert.") if h else tr("Hinweis entfernt. Bei vorhandenen Sicherungen bleibt er liegen."))
+        return True
+    d = _dialog(tr("Passwort-Hinweis"), seite, tr("Speichern"), fertig)
     d.present(fenster)
 
 
@@ -285,14 +381,6 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         oben.append(self.stand)
         box.append(oben)
 
-        self.ziel_gruppe = Adw.PreferencesGroup(title=tr("Ziel"))
-        self.ziel_zeile = Adw.ActionRow(use_markup=False)
-        k = Gtk.Button(label=tr("Ändern …"), valign=Gtk.Align.CENTER)
-        k.connect("clicked", lambda _k: self.ziel_waehlen())
-        self.ziel_zeile.add_suffix(k)
-        self.ziel_gruppe.add(self.ziel_zeile)
-        box.append(self.ziel_gruppe)
-
         g = Adw.PreferencesGroup(title=tr("Ordner"), description=tr("Gesichert wird alles darin, mit Eigentümern und Rechten."))
         self.ordner_liste = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE, css_classes=["boxed-list"])
         g.add(self.ordner_liste)
@@ -318,12 +406,11 @@ class Sicherungsseite(Gtk.ScrolledWindow):
         self.knopf.set_sensitive(frei and bool(self.merk.ordner(self.b.server)))
         self.aus_knopf.set_sensitive(frei)
         self.archive.set_sensitive(not self.b.vorgang)
-        z = self.merk.zuletzt(self.b.server)
+        z, ziel = self.merk.zuletzt(self.b.server), self.fenster.ziel()
         self.stand.set_label((tr("Letzte Sicherung von diesem Gerät aus: {}.").format(_wann(z)) if z else tr("Von diesem Gerät aus noch nie gesichert."))
-                             + " " + tr("Kleeblatt sichert nur, wenn du auf den Knopf klickst."))
-        ziel = self.fenster.ziel()
-        self.ziel_zeile.set_title(tr(ziel.titel) if ziel else tr("Noch kein Ziel gewählt"))
-        self.ziel_zeile.set_subtitle(tr("Unterordner Kleeblatt") if ziel else tr("Ordner auf diesem Gerät, OneDrive oder Google Drive"))
+                             + " " + tr("Kleeblatt sichert nur, wenn du auf den Knopf klickst.") + "\n"
+                             + (tr("Ziel: {}. Ändern kannst du es im Menü unter „Sicherungen“.").format(tr(ziel.titel)) if ziel else
+                                tr("Noch kein Ziel gewählt. Das geht im Menü unter „Sicherungen“.")))
 
     def _ordner_zeigen(self):
         leeren(self.ordner_liste)
@@ -466,7 +553,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             if not passwort or b.vorgang:
                 return
             self._lauf(tr("„{}“ sichern").format(b.server.name), tr("Sichert …"),
-                       lambda lauf, _d: self.fenster.sicherer(b.ssh, b.server, ordner, passwort, ziel, lauf), fertig)
+                       lambda lauf, _d: self.fenster.sicherer(b.ssh, b.server, ordner, passwort, ziel, lauf, self.merk.hinweis), fertig)
 
         def fertig(e):
             self.merk.gesichert(b.server)
@@ -478,6 +565,8 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             if e.geaendert:
                 t += "\n\n" + tr("Einige Dateien haben sich während der Sicherung geändert und können darin einen Zwischenstand haben. "
                                  "Für einen sauberen Stand die betroffenen Dienste oder Spielserver vorher anhalten.")
+            if e.hinweis_fehlt:
+                t += "\n\n" + tr("Der Passwort-Hinweis ließ sich nicht daneben ablegen.")
             self._ergebnis(tr("Sicherung fertig"), t)
         if b.ssh.demo:
             los("demo")
@@ -491,7 +580,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             except GLib.Error:
                 return
             if pfad:
-                self._wiederherstellen(pfad.rsplit("/", 1)[-1], lambda lauf, tun: tun(pfad))
+                self._wiederherstellen(pfad.rsplit("/", 1)[-1], lambda lauf, tun: tun(pfad), lambda: ziele.hinweis_datei(pfad))
         if self.b.ssh.demo:
             self.fenster.melden(tr("In der Demo gibt es nichts wiederherzustellen."))
         else:
@@ -505,16 +594,20 @@ class Sicherungsseite(Gtk.ScrolledWindow):
             self.fenster.melden(tr("Der Server ist nicht erreichbar."))
             return
         ziel = self.fenster.ziel()
-        self._wiederherstellen(f"{a.server}, {_wann(a.zeit)}", lambda lauf, tun: sicherung.holen(ziel, a.name, lauf, tun))
+        self._wiederherstellen(f"{a.server}, {_wann(a.zeit)}", lambda lauf, tun: sicherung.holen(ziel, a.name, lauf, tun),
+                               lambda: ziel.hinweis_lesen(a.name) if a.hinweis else "")
 
-    def _wiederherstellen(self, titel, beschaffen):
+    def _wiederherstellen(self, titel, beschaffen, hinweis_holen):
         b, f = self.b, self.fenster
         if b.vorgang:
             return
 
         def tun(lauf, dialog):
             def mit_datei(datei):
-                passwort = passwort_laden() or _warten(lambda antwort: passwort_fragen(f, False, antwort))
+                def fragen():
+                    h = hinweis_holen()
+                    return _warten(lambda antwort: passwort_fragen(f, False, antwort, h))
+                passwort = passwort_laden() or fragen()
                 while True:
                     if not passwort:
                         raise sicherung.Abbruch
@@ -526,7 +619,7 @@ class Sicherungsseite(Gtk.ScrolledWindow):
                             raise
                         f_text = str(e)
                         GLib.idle_add(lambda: f.melden(f_text) and False)
-                        passwort = _warten(lambda antwort: passwort_fragen(f, False, antwort))
+                        passwort = fragen()
                 neben = SPEICHERORT + time.strftime("%Y-%m-%d_%H-%M-%S")
                 wahl = _warten(lambda antwort: self._auswahl(titel, inhalt, neben, antwort))
                 if not wahl:

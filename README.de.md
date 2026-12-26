@@ -81,7 +81,7 @@ Für Sicherungen von Systemordnern hängst du an diese Zeile noch `, /usr/bin/ta
 
 - **Format:** `.tar.gz.gpg`, AES-256. Verschlüsselt wird auf deinem Gerät, der Server bekommt keine Zugangsdaten zur Cloud. Jedes Archiv wird vor dem Hochladen einmal vollständig gelesen und geprüft.
 - **Ohne Kleeblatt öffnen:** `gpg -d DATEI.tar.gz.gpg | tar -xz`
-- **Passwort:** Ohne es sind die Archive wertlos. Bewahre es außerhalb dieses Geräts auf.
+- **Passwort:** Ohne es sind die Archive wertlos. Bewahre es außerhalb dieses Geräts auf. Ein freiwilliger Hinweis liegt unverschlüsselt neben jedem Archiv.
 - **Google Drive:** braucht eine [eigene Client-ID](https://rclone.org/drive/#making-your-own-client-id), weil Google den gemeinsamen Zugang von rclone abschaltet. OneDrive geht direkt.
 - **Umfang:** nur die gewählten Ordner, kein ganzes System. Gesichert wird auf Knopfdruck, nicht nach Zeitplan.
 - **Spielserver und Datenbanken** am besten vorher anhalten, sonst kann eine Datei mitten in einer Änderung gesichert werden.

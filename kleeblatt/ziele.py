@@ -12,7 +12,7 @@ from pathlib import Path
 
 from .i18n import tr
 from .pfade import RCLONE_CONF
-from .sicherung import ENDUNG, STUECK, zeitpunkt
+from .sicherung import ENDUNG, HINWEIS_ENDUNG, STUECK, hinweis_putzen, zeitpunkt
 from .verbindung import Fehler
 
 WURZEL = "Kleeblatt"
@@ -25,6 +25,7 @@ class Archivdatei:
     name: str       # Pfad unterhalb von Kleeblatt/
     groesse: int
     zeit: float
+    hinweis: bool = False
 
     @property
     def server(self):
@@ -32,7 +33,9 @@ class Archivdatei:
 
 
 def _liste(paare):
-    a = [Archivdatei(n, g, zeitpunkt(n)) for n, g in paare if n.endswith(ENDUNG) and n.count("/") == 1 and zeitpunkt(n)]
+    paare = list(paare)
+    alle = {n for n, _g in paare}
+    a = [Archivdatei(n, g, zeitpunkt(n), n + HINWEIS_ENDUNG in alle) for n, g in paare if n.endswith(ENDUNG) and n.count("/") == 1 and zeitpunkt(n)]
     return sorted(a, key=lambda x: x.zeit, reverse=True)
 
 
@@ -47,7 +50,7 @@ class Ordner:
 
     def liste(self):
         self._da()
-        return _liste((str(p.relative_to(self.pfad)), p.stat().st_size) for p in self.pfad.glob("*/*" + ENDUNG))
+        return _liste((str(p.relative_to(self.pfad)), p.stat().st_size) for p in self.pfad.glob("*/*") if p.is_file())
 
     def frei(self):
         self._da()
@@ -83,12 +86,31 @@ class Ordner:
         except OSError as e:
             raise Fehler(tr("Das Archiv lässt sich nicht holen: {}").format(e.strerror)) from None
 
+    def hinweis_schreiben(self, name, t):
+        try:
+            (self.pfad / (name + HINWEIS_ENDUNG)).write_text(t + "\n")
+        except OSError as e:
+            raise Fehler(tr("Speichern am Ziel fehlgeschlagen: {}").format(e.strerror)) from None
+
+    def hinweis_lesen(self, name):
+        return hinweis_datei(self.pfad / name)
+
     def loeschen(self, name):
         from gi.repository import Gio, GLib
+        (self.pfad / (name + HINWEIS_ENDUNG)).unlink(missing_ok=True)
         try:
             Gio.File.new_for_path(str(self.pfad / name)).trash()
         except GLib.Error as e:
             raise Fehler(tr("Löschen fehlgeschlagen: {}").format(e.message)) from None
+
+
+def hinweis_datei(archiv):
+    """Hinweis neben einem Archiv auf diesem Gerät, leer wenn keiner da ist"""
+    try:
+        with open(f"{archiv}{HINWEIS_ENDUNG}", errors="replace") as f:
+            return hinweis_putzen(f.read(2000))
+    except OSError:
+        return ""
 
 
 def _rclone(*a):
@@ -99,7 +121,7 @@ def _rclone(*a):
 def _rclone_fehler(text):
     t = text.lower()
     if any(x in t for x in ("invalid_grant", "token expired", "couldn't fetch token", "unauthenticated", "invalid_client", "empty token")):
-        return Fehler(tr("Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte unter „Ziel“ neu verbinden."), "anmeldung")
+        return Fehler(tr("Die Anmeldung beim Cloud-Speicher gilt nicht mehr. Bitte im Menü unter „Sicherungen“ neu verbinden."), "anmeldung")
     if any(x in t for x in ("quota", "insufficient storage", "storagequotaexceeded")) and "rate" not in t:
         return Fehler(tr("Der Cloud-Speicher ist voll."))
     if any(x in t for x in ("no such host", "network is unreachable", "i/o timeout", "connection refused", "server misbehaving")):
@@ -108,9 +130,9 @@ def _rclone_fehler(text):
     return Fehler(tr("rclone meldet: {}").format(re.sub(r"^[\d/]+ [\d:]+ \w+\s*: ", "", zeilen[-1])[:300]) if zeilen else tr("Unbekannter Fehler."))
 
 
-def _aufruf(*a, zeit=120):
+def _aufruf(*a, zeit=120, eingabe=""):
     try:
-        p = subprocess.run(_rclone(*a), capture_output=True, text=True, errors="replace", timeout=zeit, stdin=subprocess.DEVNULL)
+        p = subprocess.run(_rclone(*a), capture_output=True, text=True, errors="replace", timeout=zeit, input=eingabe)
     except FileNotFoundError:
         raise Fehler(tr("Auf diesem Gerät fehlt das Programm {}.").format("rclone"), "rclone") from None
     except subprocess.TimeoutExpired:
@@ -165,10 +187,20 @@ class Cloud:
     def herunterladen(self, name, datei, lauf):
         self._uebertragen(self._pfad(name), str(datei), lauf, tr("Hole das Archiv …"))
 
+    def hinweis_schreiben(self, name, t):
+        p = _aufruf("rcat", self._pfad(name + HINWEIS_ENDUNG), eingabe=t + "\n")
+        if p.returncode:
+            raise _rclone_fehler(p.stderr)
+
+    def hinweis_lesen(self, name):
+        p = _aufruf("cat", "--count", "2000", self._pfad(name + HINWEIS_ENDUNG), zeit=40)
+        return "" if p.returncode else hinweis_putzen(p.stdout)
+
     def loeschen(self, name):
         p = _aufruf("deletefile", self._pfad(name))
         if p.returncode:
             raise _rclone_fehler(p.stderr)
+        _aufruf("deletefile", self._pfad(name + HINWEIS_ENDUNG))       # gibt es nicht immer
 
 
 def rclone_da():

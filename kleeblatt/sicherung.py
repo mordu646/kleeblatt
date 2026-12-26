@@ -23,6 +23,7 @@ from .pfade import SICHERUNG, ZWISCHENLAGER
 from .verbindung import Fehler
 
 ENDUNG = ".tar.gz.gpg"
+HINWEIS_ENDUNG = ".hinweis.txt"     # liegt unverschlüsselt neben dem Archiv, damit er auch nach dem Verlust dieses Geräts hilft
 MINDESTLAENGE = 10
 ALT_NACH = 7            # Tage, bis die Karte an die nächste Sicherung erinnert
 VORSCHLAEGE = ("/etc/pterodactyl", "/var/lib/pterodactyl", "/etc/letsencrypt", "/etc/nginx", "/var/www", "/srv", "/opt", "/home", "/root")
@@ -70,6 +71,15 @@ class Merkzettel:
         self.daten["ziel"] = z
         self._sichern()
 
+    @property
+    def hinweis(self):
+        return self.daten.get("hinweis") or ""
+
+    @hinweis.setter
+    def hinweis(self, t):
+        self.daten["hinweis"] = t
+        self._sichern()
+
     def ordner(self, server):
         return list(self.daten.get("ordner", {}).get(schluessel(server), []))
 
@@ -102,6 +112,19 @@ def pfad_pruefen(text, vorhanden=()):
         if p == v or p.startswith(v + "/"):
             raise ValueError(tr("{} ist schon in {} enthalten.").format(p, v))
     return p
+
+
+def hinweis_putzen(text):
+    """Eine Zeile ohne Steuerzeichen, auch weil der Hinweis vom Ziel und damit von außen kommen kann."""
+    return " ".join("".join(z if z.isprintable() else " " for z in text).split())[:200]
+
+
+def hinweis_pruefen(text, passwort):
+    """Geputzter Hinweis, ValueError wenn er das Passwort verrät."""
+    h = hinweis_putzen(text)
+    if passwort and passwort.casefold().strip() in h.casefold():
+        raise ValueError(tr("Der Hinweis enthält das Passwort. Er liegt unverschlüsselt bei den Sicherungen."))
+    return h
 
 
 # --- Befehle für den Server ---
@@ -298,9 +321,10 @@ class Ergebnis:
     groesse: int
     inhalt: Inhalt
     geaendert: bool
+    hinweis_fehlt: bool = False     # Archiv ist gespeichert, der Hinweis daneben nicht
 
 
-def sichern(ssh, server, ordner, passwort, ziel, lauf):
+def sichern(ssh, server, ordner, passwort, ziel, lauf, hinweis=""):
     if not ordner:
         raise Fehler(tr("Es ist noch kein Ordner ausgewählt."))
     lauf.melden(tr("Prüfe die Ordner …"), None)
@@ -354,7 +378,13 @@ def sichern(ssh, server, ordner, passwort, ziel, lauf):
         name = archivname(server)
         ziel.hochladen(datei, name, lauf)
         lauf.pruefen()
-    return Ergebnis(name, n, inhalt, "@@geaendert" in meldung)
+    fehlt = False
+    if hinweis:
+        try:
+            ziel.hinweis_schreiben(name, hinweis)
+        except Fehler:
+            fehlt = True
+    return Ergebnis(name, n, inhalt, "@@geaendert" in meldung, fehlt)
 
 
 def wiederherstellen(ssh, server, datei, passwort, inhalt, ordner, neben, lauf):
