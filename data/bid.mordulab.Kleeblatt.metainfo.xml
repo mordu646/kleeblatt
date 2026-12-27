@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>bid.mordulab.Kleeblatt</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+
+  <name>Kleeblatt</name>
+  <summary>Look after a few Debian and Ubuntu servers</summary>
+  <summary xml:lang="de">Ein paar Debian- und Ubuntu-Server im Blick behalten</summary>
+  <developer id="bid.mordulab">
+    <name>mordu</name>
+  </developer>
+
+  <description>
+    <p>Kleeblatt keeps an eye on a handful of Debian and Ubuntu servers, keeps them up to date and backs up their folders. It works over plain SSH, without agents on the servers.</p>
+    <p xml:lang="de">Kleeblatt behält eine Handvoll Debian- und Ubuntu-Server im Blick, hält sie aktuell und sichert ihre Ordner. Es arbeitet über normales SSH, ohne Agenten auf den Servern.</p>
+    <p>See CPU, RAM, storage and response time at a glance, install updates with a preview, get notified about problems, and back up folders encrypted to OneDrive, Google Drive or a local folder.</p>
+    <p xml:lang="de">Du siehst CPU, RAM, Speicher und Antwortzeit auf einen Blick, installierst Updates mit Vorschau, wirst bei Problemen benachrichtigt und sicherst Ordner verschlüsselt auf OneDrive, Google Drive oder in einen lokalen Ordner.</p>
+    <p>This is a prototype. For updates and restarts, your SSH key becomes as valuable as root access.</p>
+    <p xml:lang="de">Dies ist ein Prototyp. Für Updates und Neustarts wird dein SSH-Schlüssel so wertvoll wie ein Root-Zugang.</p>
+  </description>
+
+  <launchable type="desktop-id">bid.mordulab.Kleeblatt.desktop</launchable>
+  <provides>
+    <binary>kleeblatt</binary>
+  </provides>
+
+  <url type="homepage">https://github.com/mordu646/kleeblatt</url>
+  <url type="bugtracker">https://github.com/mordu646/kleeblatt/issues</url>
+  <url type="help">https://wiki.mordulab.bid</url>
+  <url type="donation">https://buymeacoffee.com/mordu</url>
+  <url type="contribute">https://github.com/mordu646/kleeblatt/blob/main/CONTRIBUTING.md</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>All servers at a glance</caption>
+      <caption xml:lang="de">Alle Server auf einen Blick</caption>
+      <image>https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/overview.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/de/overview.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Details of a server</caption>
+      <caption xml:lang="de">Details zu einem Server</caption>
+      <image>https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/server.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/de/server.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Install updates</caption>
+      <caption xml:lang="de">Updates installieren</caption>
+      <image>https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/updates.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/de/updates.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>30-day history</caption>
+      <caption xml:lang="de">Verlauf über 30 Tage</caption>
+      <image>https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/history.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/de/history.png</image>
+    </screenshot>
+    <screenshot>
+      <caption>Encrypted backup</caption>
+      <caption xml:lang="de">Verschlüsselte Sicherung</caption>
+      <image>https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/backup.png</image>
+      <image xml:lang="de">https://raw.githubusercontent.com/mordu646/kleeblatt/main/docs/screenshots/de/backup.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1"/>
+
+  <releases>
+    <release version="0.7.0" date="2026-12-26">
+      <description>
+        <p>Backups run in the background, with progress at the bottom of the window.</p>
+        <p xml:lang="de">Sicherungen laufen im Hintergrund, mit Fortschritt unten im Fenster.</p>
+      </description>
+    </release>
+    <release version="0.6.0" date="2026-12-26">
+      <description>
+        <p>Several backup destinations and a check for free space before large backups.</p>
+        <p xml:lang="de">Mehrere Sicherungsziele und eine Platzprüfung vor großen Sicherungen.</p>
+      </description>
+    </release>
+    <release version="0.5.0" date="2026-12-26">
+      <description>
+        <p>Back up folders encrypted and restore them.</p>
+        <p xml:lang="de">Ordner verschlüsselt sichern und wiederherstellen.</p>
+      </description>
+    </release>
+  </releases>
+</component>

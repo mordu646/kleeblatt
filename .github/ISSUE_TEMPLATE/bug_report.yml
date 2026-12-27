@@ -1,0 +1,56 @@
+name: Bug report / Fehler melden
+description: Something in Kleeblatt does not work / Etwas in Kleeblatt funktioniert nicht
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! English or German, both are fine. Please report security problems [privately](https://github.com/mordu646/kleeblatt/security/policy) instead.
+
+        Danke fürs Melden! Gerne auf Deutsch oder Englisch. Sicherheitslücken bitte [vertraulich](https://github.com/mordu646/kleeblatt/security/policy) melden.
+  - type: textarea
+    id: what
+    attributes:
+      label: "What happened? / Was ist passiert?"
+      description: "And what did you expect? / Und was hattest du erwartet?"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "How can I reproduce it? / Wie kann ich es nachstellen?"
+      placeholder: "1. … 2. …"
+  - type: input
+    id: version
+    attributes:
+      label: "Version"
+      description: "Terminal: ~/.local/bin/kleeblatt --version"
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: "Your system / Dein System"
+      placeholder: "Fedora Linux 45, GNOME 51"
+    validations:
+      required: true
+  - type: input
+    id: server
+    attributes:
+      label: "Server system / System des Servers"
+      placeholder: "Ubuntu 24.04"
+  - type: dropdown
+    id: demo
+    attributes:
+      label: "Does it also happen in the demo? / Passiert es auch in der Demo?"
+      description: "Terminal: ~/.local/bin/kleeblatt --demo"
+      options:
+        - "Not tried / Nicht probiert"
+        - "Yes / Ja"
+        - "No / Nein"
+  - type: textarea
+    id: output
+    attributes:
+      label: "Terminal output / Terminal-Ausgabe"
+      description: "Remove server addresses and user names first! / Bitte vorher Serveradressen und Benutzernamen entfernen!"
+      render: text

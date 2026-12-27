@@ -1,0 +1,24 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    env:
+      LANG: de_DE.UTF-8  # one test checks a German message
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install packages
+        run: sudo apt-get update -q && sudo apt-get install -yq appstream desktop-file-utils gnupg python3-gi
+      - name: Run tests
+        run: /usr/bin/python3 -m unittest discover -s tests
+      - name: Check menu entry and software center data
+        run: |
+          desktop-file-validate data/bid.mordulab.Kleeblatt.desktop
+          appstreamcli validate --no-net data/bid.mordulab.Kleeblatt.metainfo.xml
