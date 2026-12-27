@@ -8,6 +8,8 @@
 
 🇬🇧 [English version](README.md) · 📖 [Wiki](https://wiki.mordulab.bid)
 
+[![Buy Me a Coffee](https://raw.githubusercontent.com/mordu646/mordu646/main/assets/buy-me-a-coffee.svg)](https://buymeacoffee.com/mordu)
+
 > **Prototyp.** Getestet auf Fedora 45 mit Servern unter Ubuntu 24.04. Debian sollte genauso funktionieren, ist aber noch nicht erprobt.
 > Für Updates und Neustarts wird dein SSH-Schlüssel so wertvoll wie ein root-Zugang. Lies bitte zuerst den Abschnitt [Sicherheit](#sicherheit).
 
